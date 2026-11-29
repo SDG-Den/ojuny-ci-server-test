@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that modules the installer rewrites do not own required wiring."""
+"""Check that modules the installer rewrites own the right wiring."""
 
 from __future__ import annotations
 
@@ -26,9 +26,9 @@ def main(argv: list[str]) -> int:
             "modules/default.nix imports the disko module; the installer rewrite cannot remove it"
         )
 
-    if "../nixos/users.nix" not in host_imports:
+    if "../nixos/users.nix" in host_imports:
         failures.append(
-            "modules/default.nix does not import ../nixos/users.nix; the installer rewrite can drop the admin wiring"
+            "modules/default.nix imports ../nixos/users.nix; the user page owns the account"
         )
 
     if INSTALLER_HEADER not in hardware and "self.modules.nixos.disko" not in hardware:
@@ -36,9 +36,14 @@ def main(argv: list[str]) -> int:
             "modules/00-hardware.nix must import self.modules.nixos.disko"
         )
 
-    if INSTALLER_HEADER not in user_module and "../nixos/users.nix" in user_module:
+    if "flake.modules.nixos.users" not in user_module:
         failures.append(
-            "modules/00-user.nix imports ../nixos/users.nix; keep the admin wiring in host-imports"
+            "modules/00-user.nix must declare flake.modules.nixos.users"
+        )
+
+    if '@option widget = "users"' not in user_module:
+        failures.append(
+            "modules/00-user.nix must annotate the account list with @option widget = \"users\""
         )
 
     if failures:

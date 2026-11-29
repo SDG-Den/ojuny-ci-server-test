@@ -12,11 +12,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nixos-anywhere = {
-      url = "github:numtide/nixos-anywhere";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     nix-cache-discovery = {
       url = "github:ojuny-project/nix-cache-discovery";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -24,6 +19,11 @@
 
     nix-connect = {
       url = "github:ojuny-project/nix-connect";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    nix-web-gui = {
+      url = "github:ojuny-project/nix-web-gui";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -107,72 +107,17 @@
             runtimeInputs = [
               pkgs.python3
               pkgs.nix
+              pkgs.nixos-rebuild
               pkgs.git
               pkgs.coreutils
+              pkgs.systemd
+              pkgs.sudo
+              pkgs.gnused
+              generate-hw
               generate-user
               create-new-system
             ];
             text = builtins.readFile ./scripts/setup.sh;
-          };
-
-          prepare-repo = pkgs.writeShellApplication {
-            name = "prepare-repo";
-            runtimeInputs = [ pkgs.python3 ];
-            text = ''
-              export PYTHONPATH=${./scripts}:$PYTHONPATH
-              exec python3 ${./scripts/prepare-repo.py} "$@"
-            '';
-          };
-
-          remote-setup = pkgs.writeShellApplication {
-            name = "remote-setup";
-            runtimeInputs = [
-              pkgs.coreutils
-              pkgs.git
-              pkgs.openssh
-              pkgs.nix
-              inputs.deploy-rs.packages.${system}.default
-            ];
-            text = ''
-              export OJUNY_TEMPLATE_SOURCE="${./.}"
-              export OJUNY_DEPLOY_RS="${inputs.deploy-rs.packages.${system}.default}/bin/deploy"
-              ${builtins.readFile ./scripts/remote-setup.sh}
-            '';
-          };
-
-          remote-install = pkgs.writeShellApplication {
-            name = "remote-install";
-            runtimeInputs = [
-              pkgs.coreutils
-              pkgs.git
-              pkgs.gnused
-              pkgs.nix
-              pkgs.openssh
-              inputs.disko.packages.${system}.disko
-              inputs.nixos-anywhere.packages.${system}.default
-            ];
-            text = ''
-              export OJUNY_TEMPLATE_SOURCE="${./.}"
-              export OJUNY_DISKO="${inputs.disko.packages.${system}.disko}/bin/disko"
-              export OJUNY_NIXOS_ANYWHERE="${inputs.nixos-anywhere.packages.${system}.default}/bin/nixos-anywhere"
-              ${builtins.readFile ./scripts/remote-install.sh}
-            '';
-          };
-
-          prepare-remote-repository = pkgs.writeShellApplication {
-            name = "prepare-remote-repository";
-            runtimeInputs = [
-              pkgs.coreutils
-              pkgs.git
-              pkgs.gnused
-              pkgs.mkpasswd
-              pkgs.nix
-              pkgs.python3
-            ];
-            text = ''
-              export OJUNY_TEMPLATE_SOURCE="${./.}"
-              ${builtins.readFile ./scripts/prepare-remote-repository.sh}
-            '';
           };
         in
         {
@@ -182,10 +127,6 @@
             generate-user
             create-new-system
             check
-            prepare-repo
-            remote-setup
-            remote-install
-            prepare-remote-repository
             ;
         };
     in
@@ -208,33 +149,6 @@
               ci = configuration.ci;
             };
 
-            provision = pkgs.writeShellApplication {
-              name = "provision";
-              runtimeInputs = [
-                pkgs.coreutils
-                pkgs.git
-                pkgs.jq
-                pkgs.nix
-                pkgs.openssh
-              ];
-              text = ''
-                export OJUNY_NIXOS_ANYWHERE="${inputs.nixos-anywhere.packages.${system}.default}/bin/nixos-anywhere"
-                ${builtins.readFile ./scripts/provision.sh}
-              '';
-            };
-
-            install = pkgs.writeShellApplication {
-              name = "install";
-              runtimeInputs = [
-                pkgs.coreutils
-                pkgs.git
-                pkgs.nix
-                pkgs.nixos-rebuild
-                pkgs.openssh
-              ];
-              text = builtins.readFile ./scripts/install.sh;
-            };
-
             proxmox-image = pkgs.writeShellApplication {
               name = "proxmox-image";
               runtimeInputs = [
@@ -244,12 +158,13 @@
               ];
               text = builtins.readFile ./scripts/proxmox-image.sh;
             };
+
+            jobsetsJson = pkgs.writeText "ojuny-jobsets.json" (builtins.toJSON jobsets);
           in
           {
-            inherit provision install proxmox-image;
-            prepare-repo = (mkTools system).prepare-repo;
-            jobsets-json = pkgs.writeText "ojuny-jobsets.json" (builtins.toJSON jobsets);
-            default = provision;
+            inherit proxmox-image;
+            jobsets-json = jobsetsJson;
+            default = jobsetsJson;
           }
         );
 
@@ -258,8 +173,6 @@
           let
             pkgs = nixpkgs.legacyPackages.${system};
             tools = mkTools system;
-            provision = self.packages.${system}.provision;
-            install = self.packages.${system}.install;
             proxmox-image = self.packages.${system}.proxmox-image;
           in
           {
@@ -274,14 +187,6 @@
                   '';
                 }
               }/bin/ci";
-            };
-            provision = {
-              type = "app";
-              program = "${provision}/bin/provision";
-            };
-            install = {
-              type = "app";
-              program = "${install}/bin/install";
             };
             proxmox-image = {
               type = "app";
@@ -307,25 +212,9 @@
               type = "app";
               program = "${tools.check}/bin/check";
             };
-            prepare-repo = {
-              type = "app";
-              program = "${tools.prepare-repo}/bin/prepare-repo";
-            };
-            remote-setup = {
-              type = "app";
-              program = "${tools.remote-setup}/bin/remote-setup";
-            };
-            remote-install = {
-              type = "app";
-              program = "${tools.remote-install}/bin/remote-install";
-            };
-            prepare-remote-repository = {
-              type = "app";
-              program = "${tools.prepare-remote-repository}/bin/prepare-remote-repository";
-            };
             default = {
               type = "app";
-              program = "${provision}/bin/provision";
+              program = "${tools.setup}/bin/setup";
             };
           }
         );

@@ -1,32 +1,31 @@
 # Settings
 
-The server is headless. `nix-settings-gui` runs on the workstation and edits
-this flake. The server receives the built system only.
+The server exposes `nix-web-gui` on `127.0.0.1:8787` by default and also works
+with `nix-settings-gui` on a workstation. Both edit the same comment-driven
+pages and write ordinary Nix assignments.
 
 ## Workflow
 
-1. Install `nix-settings-gui` on the workstation.
-2. Open `~/repos/ojuny-ci-server` in the GUI.
-3. Change a setting.
-4. Save.
-5. Run `nix run .#install -- --target <user>@server` or
-   `nix run .#provision -- --target <user>@server`.
+1. Open the server's web GUI, or open the fork in `nix-settings-gui`.
+2. Change a page.
+3. Save.
+4. Let nix-connect update the device, or rebuild locally with
+   `nixos-rebuild switch --flake .#ci --sudo`.
 
-The GUI writes the annotated defaults in `nixos/`. The option declarations and
-the annotated defaults are in plain attribute sets so the controls render.
-`modules/` holds the flake-parts module declarations that the installers rewrite.
+The GUI writes the annotated defaults in `nixos/` and `modules/`. The option
+declarations and annotated defaults are in plain attribute sets so the controls
+render. `modules/` holds the flake-parts module declarations that setup and the
+installers rewrite.
 
-An installer writes `networking.hostName`, `system.stateVersion` and
-`ojuny.repoPath` into `modules/00-system.nix`. Those plain assignments take
-precedence over the `lib.mkDefault` values that follow the GUI options, so keep
-`ci.hostName` equal to the installed hostname when Hydra URLs must match it.
-The Disk page drives the disko layout for `provision`; an installer ISO uses the
-layout chosen in the installer.
+The installer writes `networking.hostName`, `system.stateVersion` and
+`ojuny.repoPath` into `modules/00-system.nix`. Setup writes `ojuny.repoPath` to
+the clone directory. Keep `ci.hostName` equal to the installed hostname when
+Hydra URLs must match it.
 
 Setup and the installer both write `modules/00-user.nix` before evaluation.
-`ci.adminUser` is derived from the account in that file, so the account name is
-not a GUI setting. `nixos/users.nix` applies the password hash and SSH keys from
-the GUI to the derived account.
+`ci.adminUser` is derived from `ojuny.primaryUser` in that page, with the
+generated account as the installer fallback. The account page owns the username,
+UID, description, groups, password hash, SSH keys and shell.
 
 ## The central setting
 
@@ -47,8 +46,9 @@ The generator uses `ci.git.repositories.<standard>.name or <standard>`.
 
 ## Extra CI repositories
 
-`ci.jobs.extraRepositories` adds a repository outside the standard list. Each
-row carries a name, a flake ref or Git URL, an optional ref, and the job groups:
+`ci.jobs.extraRepositories` adds a repository outside the standard list. It is
+the table on the Jobs page in the web GUI. Each row carries a name, a flake ref
+or Git URL, an optional ref, and the job groups:
 
 ```nix
 ci.jobs.extraRepositories = [
@@ -63,7 +63,7 @@ ci.jobs.extraRepositories = [
 
 `ref` is appended to `github:`, `gitlab:` and `sourcehut:` refs, and passed as
 `?ref=` for other URLs. `groups` is a space-separated list of the job group
-names. The row appears under Jobs in the GUI.
+names.
 
 ## Git host and protocol
 
@@ -73,22 +73,43 @@ names. The row appears under Jobs in the GUI.
 - `ci.git.tokenFile` is an optional netrc file for private repositories. It is
   set as `nix.settings.netrc-file`.
 
-## Hydra sizing
+## Hydra and builder sizing
 
-- `ci.hydra.maxJobs = 0` uses dynamic PSI scheduling with no cap. A positive
-  value caps the builder with `DynamicWithMaxJobLimit`.
 - `ci.hydra.maxOutputSize = 0` disables the per-output cap.
 - `ci.hydra.minimumDiskFree` and `ci.hydra.minimumDiskFreeEvaluator` stop the
   queue runner and evaluator when the store is low.
-- The builder uses every local core per build (`buildCores = 0`).
+- The Builder page sets `ci.builder.maxJobs = 0` for dynamic PSI scheduling, or
+  a positive cap for `DynamicWithMaxJobLimit`.
+- `ci.builder.buildCores = 0` gives every build all local cores.
+- The Builder page also sets speed, PSI thresholds, the load fallback, store and
+  build-directory floors, systems and features.
+
+## System page
+
+- Garbage collection: enable, schedule and arguments.
+- Store optimisation.
+- Passwordless sudo for wheel.
+- Root SSH login policy.
+
+## Remote management page
+
+nix-connect is enabled by default for LAN discovery, pairing, install and
+update. The page sets the CLI and GUI packages, information and control ports,
+firewall, discovery, magic rollback and the registration repository, branch and
+host.
+
+## Web settings page
+
+- Enable or disable the service.
+- Listener address and port, remote access and allowed groups.
+- Firewall switch, which opens the port on `ci.network.interface`.
+- Flake path, startup page, session lifetime, session cap and secure cookie.
 
 ## Administrator
 
-- `ci.adminUser` is derived from the account module written by setup or the
-  installer. It is the system and Hydra administrator name.
-- `ci.adminHashedPassword` is the system password hash. Use SSH keys.
-- `ci.ssh.authorizedKeys` are the allowed keys.
+- The account page owns the system password hash and SSH keys.
 - `ci.hydra.adminPasswordHash` is a Hydra Argon2id hash.
+- `ci.adminUser` is derived and is the system and Hydra administrator name.
 
 Generate a Hydra hash with the command in the Hydra help:
 
@@ -98,6 +119,6 @@ $ nix shell nixpkgs#libargon2 -c argon2 ...
 
 ## Safety
 
-- Do not run the GUI on the server.
-- Do not expose a web GUI or SSH proxy.
+- Keep the web GUI on loopback unless a TLS reverse proxy is in front.
+- Do not expose the web GUI or nix-connect to the internet.
 - Every GUI edit is a normal flake change and is reviewed before deployment.

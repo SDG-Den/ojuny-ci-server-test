@@ -59,9 +59,33 @@ The `@option` comment must sit above an assignment in a plain attribute set or a
 `lib.mkIf` set. It cannot be inside `lib.mkMerge`, a list, `map` or `forEach`.
 The `options-coverage` check catches this.
 
-## Provision fails
+## The web GUI does not answer
 
-- Check SSH access to the target as the main account, not root.
-- Check the disk name.
-- Use `--dry-run` to print the command.
-- Check `nixos-anywhere` output for the failing phase.
+```console
+$ systemctl status nix-web-gui
+$ journalctl -u nix-web-gui
+```
+
+The listener is `127.0.0.1:8787` by default. Use an SSH tunnel, or set the Web
+settings page to allow remote access and open the firewall on
+`ci.network.interface`. PAM login uses the main account password; a locked
+password hash cannot sign in.
+
+## nix-connect does not see the target
+
+```console
+$ systemctl status nix-connect
+$ journalctl -u nix-connect
+```
+
+Check the information and control ports are open on `ci.network.interface`,
+the discovery ranges match the LAN, and both devices are paired. The target must
+run the daemon; a live target boots it from the deploytarget ISO.
+
+## nix-connect install fails
+
+- Check the target is discovered and paired.
+- Check the public fork URL and branch are reachable from the target.
+- Check the selected disk and host attribute.
+- Check the target has a wheel account or the live account has passwordless
+  sudo for the consent gate.

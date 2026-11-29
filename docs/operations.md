@@ -2,9 +2,12 @@
 
 ## Upgrade
 
+Update the device with nix-connect from a paired administration device, or
+rebuild locally:
+
 ```console
 $ nix flake update
-$ nix run .#install -- --target <user>@server
+$ sudo nixos-rebuild switch --flake .#ci
 ```
 
 The server is a rolling flake. The lock is the snapshot.
@@ -17,6 +20,8 @@ the bootloader, or:
 ```console
 $ sudo nixos-rebuild switch --rollback
 ```
+
+nix-connect uses deploy-rs magic rollback for remote updates.
 
 ## Backups
 
@@ -38,14 +43,16 @@ Restore into an empty database before starting Hydra.
 
 ## Garbage collection
 
-`nix.gc` runs weekly and deletes generations older than 30 days. Adjust it in
-`nixos/system.nix` if the ISO jobs need a longer window.
+`nix.gc` runs on the schedule set by the System page and deletes generations
+older than 30 days by default. Change the schedule and arguments there.
 
 ## Logs
 
 ```console
 $ journalctl -u hydra-server -u hydra-queue-runner -u hydra-builder -u ojuny-ci-jobsets
 $ journalctl -u nix-cache-discovery
+$ journalctl -u nix-web-gui
+$ journalctl -u nix-connect
 ```
 
 ## Health checks
@@ -55,8 +62,11 @@ $ journalctl -u nix-cache-discovery
 - `systemctl status hydra-builder`
 - `systemctl status nix-cache-discovery`
 - `systemctl status ojuny-ci-jobsets`
+- `systemctl status nix-web-gui`
+- `systemctl status nix-connect`
 - `curl http://<host>:3000`
 - `curl http://<host>:5055/nix-cache-info`
+- `curl http://127.0.0.1:8787`
 
 ## Restore
 

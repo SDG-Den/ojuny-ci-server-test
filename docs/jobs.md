@@ -59,19 +59,21 @@ $ nix store cat result
 
 The server runs one local `hydra-builder`. It uses `buildCores = 0`, so each
 build gets every local core, and the queue runner uses `Dynamic` admission, so
-CPU and memory PSI decide how many jobs run. `ci.hydra.maxJobs = 0` means no
-cap. A positive value switches to `DynamicWithMaxJobLimit`.
+CPU and memory PSI decide how many jobs run. `ci.builder.maxJobs = 0` means no
+cap. A positive value switches to `DynamicWithMaxJobLimit`. The Builder page
+edits the cores, cap, speed, PSI thresholds, disk floors, systems and features.
 
-Remote builders are not configured on the server. A builder host runs
+Remote Hydra builders are not configured on the server. A builder host runs
 `services.hydra-builder` with `queueRunnerAddr` pointing at the queue runner
-gRPC endpoint. Provisioning those hosts belongs to the new remote-deploy
-method.
+gRPC endpoint. nix-connect can install and update that host; the Hydra builder
+service is still configured on the builder host.
 
 ## Extra repositories
 
 Add a repository outside the standard list with `ci.jobs.extraRepositories`.
-Each row names the repository, gives its flake ref or Git URL, optionally names
-a branch or revision, and lists the job groups:
+The Jobs page in the web GUI edits the same table. Each row names the
+repository, gives its flake ref or Git URL, optionally names a branch or
+revision, and lists the job groups:
 
 ```nix
 ci.jobs.extraRepositories = [

@@ -89,6 +89,16 @@
     networking.nameservers = lib.mkIf (config.ci.network.mode == "static") config.ci.network.dns;
 
     networking.firewall.interfaces.${config.ci.network.interface}.allowedTCPPorts =
-      lib.optionals config.ci.hydra.enable [ config.ci.hydra.port ];
+      lib.optionals config.ci.hydra.enable [ config.ci.hydra.port ]
+      ++ lib.optionals (
+        config.ci.webGui.enable
+        && config.ci.webGui.openFirewall
+        && config.ci.webGui.listenAddress != "127.0.0.1"
+        && config.ci.webGui.listenAddress != "::1"
+      ) [ config.ci.webGui.port ]
+      ++ lib.optionals (config.ci.nixConnect.enable && config.ci.nixConnect.openFirewall) [
+        config.ci.nixConnect.infoPort
+        config.ci.nixConnect.controlPort
+      ];
   };
 }

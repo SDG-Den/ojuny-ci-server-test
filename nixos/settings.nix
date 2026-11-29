@@ -5,7 +5,7 @@
    description = "Git identity, host and administrator";
 */
 
-{ lib, ... }:
+{ config, lib, ... }:
 
 let
   primaryUser = import ../lib/primary-user.nix {
@@ -81,13 +81,7 @@ in
     adminUser = lib.mkOption {
       type = lib.types.str;
       default = "admin";
-      description = "Primary system administrator and Hydra administrator account name.";
-    };
-
-    adminHashedPassword = lib.mkOption {
-      type = lib.types.str;
-      default = "!";
-      description = "Hashed password for the system administrator. A locked value is the default; use SSH keys or set a hash.";
+      description = "Primary system and Hydra administrator account name.";
     };
 
     ssh = {
@@ -95,12 +89,6 @@ in
         type = lib.types.port;
         default = 22;
         description = "OpenSSH port.";
-      };
-
-      authorizedKeys = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ "# replace with your SSH public key" ];
-        description = "SSH public keys for the administrator.";
       };
     };
   };
@@ -134,15 +122,11 @@ in
     ci.locale = "en_US.UTF-8";
 
     # Derived from the account written by setup or the installer.
-    ci.adminUser = lib.mkDefault primaryUser;
-
-    /* @option widget = "text"; label = "Admin password hash"; group = "Administrator"; advanced = true; */
-    ci.adminHashedPassword = "!";
+    ci.adminUser = lib.mkDefault (
+      if config.ojuny.primaryUser != "" then config.ojuny.primaryUser else primaryUser
+    );
 
     /* @option widget = "spin"; label = "SSH port"; group = "Administrator"; min = 1; max = 65535; */
     ci.ssh.port = 22;
-
-    /* @option widget = "list"; label = "SSH keys"; itemLabel = "Key"; addLabel = "Add key"; group = "Administrator"; */
-    ci.ssh.authorizedKeys = [ "# replace with your SSH public key" ];
   };
 }

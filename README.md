@@ -1,36 +1,37 @@
 # ojuny-ci-server
 
-A self-hostable, headless CI server for Ojuny. It runs Hydra and
-`nix-cache-discovery` on one NixOS host. Configure it with `nix-settings-gui` on
-your workstation, then provision or update the server.
+A self-hostable, headless CI server for Ojuny. It runs Hydra,
+`nix-cache-discovery`, `nix-web-gui` and `nix-connect` on one NixOS host.
+Configure it in the browser with `nix-web-gui`, manage it over the LAN with
+`nix-connect`, or edit the flake with `nix-settings-gui`.
 
 ## What it provides
 
 - Hydra with a declarative jobset generated from the flake settings
 - A local Hydra builder with dynamic PSI scheduling
+- `nix-web-gui` for browser-based flake settings
+- `nix-connect` for LAN discovery, pairing, install and update
 - `nix-cache-discovery` for the server store and LAN peers
 - PostgreSQL for Hydra
 - Optional extra filesystems for artifacts, release staging and archival
-- `nixos-anywhere`, existing-device and Proxmox install paths
-
-The server has no graphical interface. The settings GUI runs on your
-workstation and edits this flake. A web GUI or SSH proxy is out of scope.
+- Local setup, installer ISO and Proxmox paths
 
 ## Deploy methods
 
 This repository follows the Ojuny template shape, so the standard install and
 deploy surfaces work for it.
 
-- `nix run .#setup` clones a fork and writes the account, hostname and disk
-  settings.
-- `nix run .#provision -- --target <user>@server` installs a fresh machine with
-  nixos-anywhere. `<user>` is the main account created by setup or the installer.
-- `nix run .#install -- --target <user>@server` updates a running NixOS machine,
-  or run it locally on the server.
+- `nix run .#setup` on the target clones a fork, generates the hardware, user
+  and host modules, and offers a rebuild.
+- `nix-connect` discovers the target, pairs it, installs the fork and updates it
+  over the LAN.
+- An ojuny-installer ISO can install the template.
+- `nix run .#proxmox-image -- --output result` builds a Proxmox image.
 - `nix run .#check` runs the template check.
 
-`remote-setup` and `remote-install` are being replaced by a new remote-deploy
-method. The existing apps stay buildable but are not the supported path.
+The custom `provision`, `install`, `remote-setup`, `remote-install` and
+`prepare-remote-repository` scripts were removed. Remote setup is handled by
+nix-connect.
 
 The Calamares installer and the CLI installer find the configuration through
 `flake.modules.nixos.system-configuration`, `users`, `host-imports`,
@@ -45,34 +46,29 @@ a row to `ci.jobs.extraRepositories` to test any other repository and revision.
 
 ## Quickstart
 
-1. Install `nix-settings-gui` on the workstation.
+1. Install `nix-settings-gui` on the workstation, or use `nix-web-gui` on the
+   server after setup.
 2. Open this flake and set `ci.git.username` to your Git user or organization.
-3. Set `ci.ssh.authorizedKeys`.
-4. Set `ci.hydra.adminPasswordHash` to an Argon2id hash.
-5. Optionally add `ci.jobs.extraRepositories` rows for forks and test branches.
-6. Save the flake.
-7. Run `nix run .#setup` to write the main account, then install:
+3. Set `ci.hydra.adminPasswordHash` to an Argon2id hash.
+4. Optionally add `ci.jobs.extraRepositories` rows for forks and test branches,
+   or edit them later on the Web settings page.
+5. Save the flake.
+6. Run `nix run .#setup` on the target. It writes the main account page, the
+   hardware module, the host wiring and the nix-connect registration, then
+   offers a rebuild.
 
-```console
-$ nix run .#provision -- --target <user>@server
-```
+After reboot, open `http://127.0.0.1:8787` through an SSH tunnel, or set the Web
+settings page to allow remote access. The web GUI edits custom repositories,
+Hydra, the builder, the cache, storage, network and nix-connect.
 
-`<user>` is the account written by setup. Root login stays disabled.
-
-Or install on an existing NixOS or Ojuny device:
-
-```console
-$ nix run .#install -- --target <user>@server
-```
-
-Or boot an ojuny-installer ISO. The installer writes the account module and the
-flake derives `ci.adminUser` from it.
+Root login stays disabled. The main account is the account written by setup or
+the installer.
 
 ## Requirements
 
 - Nix with flakes enabled.
-- A trusted LAN. Hydra is limited to `ci.network.interface`; the cache is limited
-  to the ranges opened by `nix-cache-discovery`.
+- A trusted LAN. Hydra and the web GUI are limited to `ci.network.interface`;
+  the cache and nix-connect are limited to the ranges and interface they open.
 - PSI support (`/proc/pressure`) for the dynamic builder scheduler.
 - KVM on the server for VM tests.
 - Enough disk for the ISO jobs if they are enabled.
@@ -80,7 +76,7 @@ flake derives `ci.adminUser` from it.
 ## Documentation
 
 - [docs/pre-deployment.md](docs/pre-deployment.md): the checklist before the first deployment
-- [docs/setup.md](docs/setup.md): provisioning, existing-device install and Proxmox
+- [docs/setup.md](docs/setup.md): local setup, nix-connect and Proxmox
 - [docs/settings.md](docs/settings.md): the workstation settings workflow
 - [docs/jobs.md](docs/jobs.md): job groups, repo overrides and the jobset
 - [docs/cache.md](docs/cache.md): cache URL, discovery and trust

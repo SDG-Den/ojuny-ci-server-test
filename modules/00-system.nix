@@ -10,6 +10,12 @@
         description = "Path to the installed flake, relative to the primary user's home or absolute.";
       };
 
+      options.ojuny.primaryUser = lib.mkOption {
+        type = lib.types.str;
+        default = "";
+        description = "Primary interactive user name. Empty detects the account in the generated user module.";
+      };
+
       config = {
         networking.hostName = lib.mkDefault config.ci.hostName;
         networking.domain = lib.mkDefault config.ci.domain;

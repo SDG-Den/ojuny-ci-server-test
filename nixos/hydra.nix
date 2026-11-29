@@ -33,12 +33,6 @@
       description = "Argon2id password hash for the Hydra administrator. A locked value is the default.";
     };
 
-    maxJobs = lib.mkOption {
-      type = lib.types.ints.unsigned;
-      default = 0;
-      description = "Optional cap on concurrent builder jobs. 0 uses dynamic PSI scheduling with no cap.";
-    };
-
     maxOutputSize = lib.mkOption {
       type = lib.types.ints.unsigned;
       default = 0;
@@ -77,9 +71,6 @@
     /* @option widget = "text"; label = "Admin password hash"; group = "Hydra"; advanced = true; description = "Argon2id hash. Use hydra-create-user to generate one."; */
     ci.hydra.adminPasswordHash = "!";
 
-    /* @option widget = "spin"; label = "Max jobs"; group = "Queue"; min = 0; max = 1024; description = "0 uses dynamic PSI scheduling."; */
-    ci.hydra.maxJobs = 0;
-
     /* @option widget = "spin"; label = "Max output size"; group = "Queue"; min = 0; unit = "bytes"; description = "0 disables the per-output cap."; */
     ci.hydra.maxOutputSize = 0;
 
@@ -104,7 +95,7 @@
 
       queueRunner.settings = {
         maxOutputSize = config.ci.hydra.maxOutputSize;
-        machineFreeFn = if config.ci.hydra.maxJobs > 0 then "DynamicWithMaxJobLimit" else "Dynamic";
+        machineFreeFn = if config.ci.builder.maxJobs > 0 then "DynamicWithMaxJobLimit" else "Dynamic";
       };
     };
 

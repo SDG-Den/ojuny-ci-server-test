@@ -9,18 +9,19 @@
       self.modules.nixos.system-bootloader
       ../nixos/settings.nix
       ../nixos/system.nix
-      ../nixos/users.nix
       ../nixos/network.nix
       ../nixos/disk.nix
       ../nixos/storage.nix
       ../nixos/storage-backend.nix
       ../nixos/cache.nix
-      ../nixos/connect.nix
       ../nixos/hydra.nix
       ../nixos/builder.nix
       ../nixos/jobsets.nix
+      ../nixos/nix-connect.nix
+      ../nixos/web-gui.nix
       inputs.nix-cache-discovery.nixosModules.default
       inputs.nix-connect.nixosModules.default
+      inputs.nix-web-gui.nixosModules.default
     ];
   };
 }

@@ -86,6 +86,20 @@ let
       test "${primaryUserFallback}" = "admin"
       touch $out
     '';
+
+    web-gui = pkgs.runCommand "check-web-gui" { } ''
+      test "${if configuration.ci.webGui.enable then "1" else "0"}" = "1"
+      test -n "${configuration.services.nix-web-gui.flakePath}"
+      test -n "${configuration.services.nix-web-gui.pamService}"
+      touch $out
+    '';
+
+    nix-connect = pkgs.runCommand "check-nix-connect" { } ''
+      test "${if configuration.ci.nixConnect.enable then "1" else "0"}" = "1"
+      test "${configuration.services.nix-connect.initialAccount}" = "${configuration.ci.adminUser}"
+      test -n "${configuration.services.nix-connect.package.name}"
+      touch $out
+    '';
   };
 in
 checks
@@ -98,6 +112,8 @@ checks
     echo ${checks.template} >/dev/null
     echo ${checks.installer-ownership} >/dev/null
     echo ${checks.primary-user} >/dev/null
+    echo ${checks.web-gui} >/dev/null
+    echo ${checks.nix-connect} >/dev/null
     touch $out
   '';
 }
