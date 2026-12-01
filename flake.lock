@@ -158,11 +158,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796142500,
-        "narHash": "sha256-qRzRHw1yBx5VO/yUQST6HOvkNO5ko5An6ENdPVLKhUk=",
+        "lastModified": 1796161067,
+        "narHash": "sha256-m/lrSoZz8wVktWHWQG8emkWyNWK8ALex/yXF9KmXMaY=",
         "owner": "ojuny-project",
         "repo": "nix-connect",
-        "rev": "370104ed029389c65ffdac67151e2c9fa0ce8689",
+        "rev": "b76f2025667746b93d4e49a3b1173920a1857486",
         "type": "github"
       },
       "original": {
