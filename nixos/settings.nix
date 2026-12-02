@@ -78,6 +78,12 @@ in
       description = "System locale.";
     };
 
+    keyMap = lib.mkOption {
+      type = lib.types.str;
+      default = "us";
+      description = "Console keymap.";
+    };
+
     adminUser = lib.mkOption {
       type = lib.types.str;
       default = "admin";
@@ -120,6 +126,9 @@ in
 
     /* @option widget = "text"; label = "Locale"; group = "Host"; */
     ci.locale = "en_US.UTF-8";
+
+    /* @option widget = "text"; label = "Console keymap"; group = "Host"; */
+    ci.keyMap = "us";
 
     # Derived from the account written by setup or the installer.
     ci.adminUser = lib.mkDefault (

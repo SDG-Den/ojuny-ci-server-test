@@ -11,6 +11,7 @@ Configure it in the browser with `nix-web-gui`, manage it over the LAN with
 - A local Hydra builder with dynamic PSI scheduling
 - `nix-web-gui` for browser-based flake settings
 - `nix-connect` for LAN discovery, pairing, install and update
+- `prepare-repo` and `regenerate-hardware` deployment applets for installers
 - `nix-cache-discovery` for the server store and LAN peers
 - PostgreSQL for Hydra
 - Optional extra filesystems for artifacts, release staging and archival
@@ -25,6 +26,8 @@ deploy surfaces work for it.
   and host modules, and offers a rebuild.
 - `nix-connect` discovers the target, pairs it, installs the fork and updates it
   over the LAN.
+- `nix run .#prepare-repo -- ...` and `nix run .#regenerate-hardware -- ...` are
+  the installer-facing applets. They implement the CI server shape.
 - An ojuny-installer ISO can install the template.
 - `nix run .#proxmox-image -- --output result` builds a Proxmox image.
 - `nix run .#check` runs the template check.

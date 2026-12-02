@@ -119,6 +119,32 @@
             ];
             text = builtins.readFile ./scripts/setup.sh;
           };
+
+          prepare-repo = pkgs.writeShellApplication {
+            name = "prepare-repo";
+            runtimeInputs = [
+              pkgs.python3
+              pkgs.coreutils
+            ];
+            text = ''
+              exec python3 ${./scripts/prepare-repo.py} "$@"
+            '';
+          };
+
+          regenerate-hardware = pkgs.writeShellApplication {
+            name = "regenerate-hardware";
+            runtimeInputs = [
+              pkgs.python3
+              pkgs.nixos-install-tools
+              pkgs.util-linux
+              pkgs.coreutils
+              pkgs.gnused
+              pkgs.gnugrep
+            ];
+            text = ''
+              exec python3 ${./scripts/regenerate-hardware.py} "$@"
+            '';
+          };
         in
         {
           inherit
@@ -127,6 +153,8 @@
             generate-user
             create-new-system
             check
+            prepare-repo
+            regenerate-hardware
             ;
         };
     in
@@ -163,6 +191,8 @@
           in
           {
             inherit proxmox-image;
+            prepare-repo = (mkTools system).prepare-repo;
+            regenerate-hardware = (mkTools system).regenerate-hardware;
             jobsets-json = jobsetsJson;
             default = jobsetsJson;
           }
@@ -212,6 +242,14 @@
               type = "app";
               program = "${tools.check}/bin/check";
             };
+            prepare-repo = {
+              type = "app";
+              program = "${tools.prepare-repo}/bin/prepare-repo";
+            };
+            regenerate-hardware = {
+              type = "app";
+              program = "${tools.regenerate-hardware}/bin/regenerate-hardware";
+            };
             default = {
               type = "app";
               program = "${tools.setup}/bin/setup";
@@ -232,6 +270,7 @@
           in
           import ./checks {
             inherit pkgs configuration jobsetsJson;
+            apps = self.apps.${system};
             root = ./.;
           }
         );

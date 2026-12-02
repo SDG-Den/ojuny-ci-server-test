@@ -50,8 +50,8 @@ $ nix build .#checks.x86_64-linux.default
 
 The checks include `settings-eval`, `jobsets-schema`, `storage-assertions`,
 `options-coverage`, `template`, `installer-ownership`, `primary-user`,
-`web-gui` and `nix-connect`. `options-coverage` also runs the
-`check-menu-coverage` gate.
+`web-gui`, `nix-connect` and `deployment-apps`. `options-coverage` also runs
+the `check-menu-coverage` gate.
 
 ## Issues
 

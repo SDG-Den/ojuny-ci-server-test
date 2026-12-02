@@ -21,6 +21,21 @@ writes the account page with the password hash and SSH keys, sets the hostname,
 disk and repository path, seeds the nix-connect registration, and offers a
 rebuild and reboot. `ci.adminUser` is derived from the account page.
 
+## Deployment applets
+
+Installers use the repository's own applets. They call them with `nix run` and
+the fixed flags:
+
+- `nix run .#prepare-repo -- --root <repo> --username <name> --hostname <host> ...`
+  writes the user page, host registration, `ci.hostName`, `ci.timeZone`,
+  `ci.locale`, `ci.keyMap`, `ojuny.repoPath` and `system.stateVersion`.
+- `nix run .#regenerate-hardware -- --root <repo> --target-root <mount> --firmware efi|bios --boot-device <disk>`
+  writes the hardware and bootloader modules for the target.
+
+The functions are CI-specific. The names and flags are the contract; the
+standard ISO fallback only matches a template with the same shape. See
+`ojuny-template/docs/12-flake-module-contract.md`.
+
 ## Pin the inputs
 
 The repository tracks `flake.lock`. Update it on a fork with:

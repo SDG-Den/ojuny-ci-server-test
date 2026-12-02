@@ -21,7 +21,7 @@
         networking.domain = lib.mkDefault config.ci.domain;
         time.timeZone = lib.mkDefault config.ci.timeZone;
         i18n.defaultLocale = lib.mkDefault config.ci.locale;
-        console.keyMap = lib.mkDefault "us";
+        console.keyMap = lib.mkDefault config.ci.keyMap;
         system.stateVersion = "26.11";
         ojuny.repoPath = lib.mkDefault "repos/nix-flake";
       };

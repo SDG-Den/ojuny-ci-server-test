@@ -2,6 +2,7 @@
   pkgs,
   configuration,
   jobsetsJson,
+  apps,
   root,
 }:
 
@@ -100,6 +101,12 @@ let
       test -n "${configuration.services.nix-connect.package.name}"
       touch $out
     '';
+
+    deployment-apps = pkgs.runCommand "check-deployment-apps" { } ''
+      test -x ${apps.prepare-repo.program}
+      test -x ${apps.regenerate-hardware.program}
+      touch $out
+    '';
   };
 in
 checks
@@ -114,6 +121,7 @@ checks
     echo ${checks.primary-user} >/dev/null
     echo ${checks.web-gui} >/dev/null
     echo ${checks.nix-connect} >/dev/null
+    echo ${checks.deployment-apps} >/dev/null
     touch $out
   '';
 }
