@@ -21,7 +21,9 @@
             description = "Primary account";
             extraGroups = [ "wheel" ];
             hashedPassword = "!";
-            openssh.authorizedKeys.keys = [ "# replace with your SSH public key" ];
+            openssh.authorizedKeys.keys = [
+              "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA4aHtgEXDU+Hoy3jBzEx42C1stuRo2Rv2jLX4Vc6M9Z ojuny-test-temporary"
+            ];
             shell = pkgs.bash;
           };
         };
