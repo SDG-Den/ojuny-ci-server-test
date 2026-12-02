@@ -195,7 +195,7 @@
     ci.nixConnect.registration.branch = "main";
 
     /* @option widget = "text"; label = "Registration host"; group = "Registration"; */
-    ci.nixConnect.registration.host = "ci";
+    ci.nixConnect.registration.host = "ciserver";
 
     services.nix-connect = {
       enable = config.ci.nixConnect.enable;

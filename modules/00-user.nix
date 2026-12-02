@@ -15,18 +15,17 @@
       config = {
         /* @option widget = "users"; label = "Accounts"; */
         users.users = {
-          user = {
+          administrator = {
             isNormalUser = true;
             uid = 1000;
-            description = "Primary account";
+            description = "administrator";
             extraGroups = [ "wheel" ];
-            hashedPassword = "!";
-            openssh.authorizedKeys.keys = [ "# replace with your SSH public key" ];
-            shell = pkgs.bash;
+            hashedPassword = "$y$j9T$y3DSY0HaEwt7uP/dXK3LA0$3dhbUzEvP3I4U3EL.fu.QQSEhRpcOWRSG04u5c1ydL5";
+            openssh.authorizedKeys.keys = [ ];
           };
         };
 
-        ojuny.primaryUser = "user";
+        ojuny.primaryUser = "administrator";
       };
     };
 }

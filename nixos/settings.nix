@@ -116,13 +116,13 @@ in
     ci.git.repositories = { };
 
     /* @option widget = "text"; label = "Hostname"; group = "Host"; */
-    ci.hostName = "ci";
+    ci.hostName = "ciserver";
 
     /* @option widget = "text"; label = "Domain"; group = "Host"; */
     ci.domain = "lan";
 
     /* @option widget = "text"; label = "Timezone"; group = "Host"; */
-    ci.timeZone = "UTC";
+    ci.timeZone = "Europe/Amsterdam";
 
     /* @option widget = "text"; label = "Locale"; group = "Host"; */
     ci.locale = "en_US.UTF-8";

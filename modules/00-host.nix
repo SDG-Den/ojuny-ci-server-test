@@ -14,4 +14,5 @@ in
 {
   flake.nixosConfigurations.ci = mkSystem "x86_64-linux";
   flake.nixosConfigurations.ci-aarch64 = mkSystem "aarch64-linux";
+  flake.nixosConfigurations.ciserver = mkSystem "x86_64-linux";
 }

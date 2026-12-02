@@ -23,7 +23,7 @@
         i18n.defaultLocale = lib.mkDefault config.ci.locale;
         console.keyMap = lib.mkDefault config.ci.keyMap;
         system.stateVersion = "26.11";
-        ojuny.repoPath = lib.mkDefault "repos/nix-flake";
+        ojuny.repoPath = "repos/nix-flake";
       };
     };
 }
