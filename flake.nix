@@ -125,6 +125,7 @@
             runtimeInputs = [
               pkgs.python3
               pkgs.coreutils
+              pkgs.iproute2
             ];
             text = ''
               exec python3 ${./scripts/prepare-repo.py} "$@"
