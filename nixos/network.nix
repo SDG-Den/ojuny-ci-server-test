@@ -57,7 +57,7 @@
     ci.network.mode = "dhcp";
 
     /* @option widget = "text"; label = "Interface"; group = "Addressing"; */
-    ci.network.interface = "eth0";
+    ci.network.interface = "ens18";
 
     /* @option widget = "text"; label = "IPv4 address"; group = "Static"; visibleWhen.path = "ci.network.mode"; visibleWhen.equals = "static"; */
     ci.network.address = "192.168.1.10";
