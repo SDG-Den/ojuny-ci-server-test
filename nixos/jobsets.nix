@@ -1,11 +1,17 @@
-/* @menu
-   displayname = "Jobs";
-   icon = "view-list-symbolic";
-   order = 70;
-   description = "Declarative CI job groups";
+/*
+  @menu
+  displayname = "Jobs";
+  icon = "view-list-symbolic";
+  order = 70;
+  description = "Declarative CI job groups";
 */
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   jobsets = import ../lib/jobsets.nix {
@@ -76,28 +82,28 @@ in
   };
 
   config = {
-    /* @option widget = "switch"; label = "Checks"; group = "Job groups"; */
+    # @option widget = "switch"; label = "Checks"; group = "Job groups";
     ci.jobs.checks.enable = true;
 
-    /* @option widget = "switch"; label = "VM tests"; group = "Job groups"; */
+    # @option widget = "switch"; label = "VM tests"; group = "Job groups";
     ci.jobs.vmTests.enable = true;
 
-    /* @option widget = "switch"; label = "ISO builds"; group = "Job groups"; description = "Disk-heavy. Enable only when there is enough space."; */
-    ci.jobs.isos.enable = false;
+    # @option widget = "switch"; label = "ISO builds"; group = "Job groups"; description = "Disk-heavy. Enable only when there is enough space.";
+    ci.jobs.isos.enable = true;
 
-    /* @option widget = "switch"; label = "Persistent image"; group = "Job groups"; */
+    # @option widget = "switch"; label = "Persistent image"; group = "Job groups";
     ci.jobs.persistentImage.enable = false;
 
-    /* @option widget = "switch"; label = "Reproducibility"; group = "Job groups"; */
-    ci.jobs.reproducibility.enable = false;
+    # @option widget = "switch"; label = "Reproducibility"; group = "Job groups";
+    ci.jobs.reproducibility.enable = true;
 
-    /* @option widget = "switch"; label = "Acceptance"; group = "Job groups"; description = "Requires KVM."; */
-    ci.jobs.acceptance.enable = false;
+    # @option widget = "switch"; label = "Acceptance"; group = "Job groups"; description = "Requires KVM.";
+    ci.jobs.acceptance.enable = true;
 
-    /* @option widget = "switch"; label = "Install report"; group = "Job groups"; */
+    # @option widget = "switch"; label = "Install report"; group = "Job groups";
     ci.jobs.installReport.enable = true;
 
-    /* @option widget = "table-list"; label = "Extra repositories"; columns = [ "name" "url" "ref" "groups" ]; columnTypes = [ "str" "str" "str" "str" ]; addLabel = "Add repository"; group = "Repositories"; description = "Full flake ref or git URL. The ref is appended to github:, gitlab: and sourcehut: refs and passed as ?ref= otherwise. Groups are space-separated."; */
+    # @option widget = "table-list"; label = "Extra repositories"; columns = [ "name" "url" "ref" "groups" ]; columnTypes = [ "str" "str" "str" "str" ]; addLabel = "Add repository"; group = "Repositories"; description = "Full flake ref or git URL. The ref is appended to github:, gitlab: and sourcehut: refs and passed as ?ref= otherwise. Groups are space-separated.";
     ci.jobs.extraRepositories = [ ];
 
     systemd.services.ojuny-ci-jobsets = lib.mkIf config.ci.hydra.enable {
