@@ -66,7 +66,7 @@ $ journalctl -u nix-connect
 - `systemctl status nix-connect`
 - `curl http://<host>:3000`
 - `curl http://<host>:5055/nix-cache-info`
-- `curl http://127.0.0.1:8787`
+- `curl http://<host>:8787`
 
 ## Restore
 

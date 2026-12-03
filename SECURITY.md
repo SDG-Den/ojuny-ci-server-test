@@ -38,10 +38,12 @@ Out of scope:
 
 ## Posture
 
-- Hydra and the cache are LAN-only by default.
+- Hydra, the web GUI and the cache are LAN-only by default.
 - SSH is the only globally opened port.
 - The administrator uses SSH keys.
 - The Hydra administrator password is an Argon2id hash.
+- The web GUI is plain HTTP on the trusted LAN by default. Internet exposure
+  requires a TLS reverse proxy and `ci.webGui.secureCookie`.
 - Public Hydra is out of scope. It requires a reverse proxy and TLS.
 - The cache is unsigned and trusted by LAN membership.
 - There is no telemetry.

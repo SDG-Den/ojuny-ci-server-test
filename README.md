@@ -60,9 +60,9 @@ a row to `ci.jobs.extraRepositories` to test any other repository and revision.
    hardware module, the host wiring and the nix-connect registration, then
    offers a rebuild.
 
-After reboot, open `http://127.0.0.1:8787` through an SSH tunnel, or set the Web
-settings page to allow remote access. The web GUI edits custom repositories,
-Hydra, the builder, the cache, storage, network and nix-connect.
+After reboot, open `http://<host>:8787`. The web GUI edits custom repositories,
+Hydra, the builder, the cache, storage, network and nix-connect. It is
+reachable on `ci.network.interface` and should stay on the trusted LAN.
 
 Root login stays disabled. The main account is the account written by setup or
 the installer.

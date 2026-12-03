@@ -15,8 +15,11 @@ request.
 ## Rules
 
 - Read the docs first. The design lives in the repository documentation.
-- Keep the web GUI loopback-only by default. A non-loopback listener needs
-  `allowRemote`, a non-empty allowed group list and the firewall switch.
+- Keep the web GUI on the trusted LAN by default. It listens on `0.0.0.0`,
+  opens the port on `ci.network.interface`, and restricts login to
+  `allowedGroups` (`wheel` by default). Do not expose the HTTP listener to the
+  internet; use a TLS reverse proxy and set `ci.webGui.secureCookie` if it must
+  cross an untrusted network.
 - Do not add a graphical stack.
 - Keep settings annotations in plain attribute sets or `lib.mkIf` sets. Do not
   put `@option` inside `lib.mkMerge`, a list, `map`, `forEach` or

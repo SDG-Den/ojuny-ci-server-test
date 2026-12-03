@@ -47,7 +47,7 @@ $ nix flake update
 ## Edit the settings
 
 Open the flake in `nix-settings-gui` on the workstation, or use the server's web
-GUI at `http://127.0.0.1:8787`. The pages come from the `@menu` and `@option`
+GUI at `http://<host>:8787`. The pages come from the `@menu` and `@option`
 comments in `nixos/` and `modules/`.
 
 At minimum set:
@@ -93,17 +93,21 @@ and settings.
 
 ## Web GUI
 
-`nix-web-gui` listens on `127.0.0.1:8787` by default. Reach it through an SSH
-tunnel:
+`nix-web-gui` listens on `0.0.0.0:8787` and opens port `8787` on
+`ci.network.interface` by default. Open `http://<host>:8787` and sign in with
+the main account. Login is limited to `allowedGroups`, `wheel` by default. The
+default transport is plain HTTP on the trusted LAN.
+
+For loopback-only access, set `ci.webGui.listenAddress = "127.0.0.1"`,
+`ci.webGui.allowRemote = false` and `ci.webGui.openFirewall = false`, then use
+an SSH tunnel:
 
 ```console
 $ ssh -L 8787:127.0.0.1:8787 <user>@<host>
 ```
 
-Then open `http://127.0.0.1:8787` and sign in with the main account. For direct
-LAN access, set the Web settings page to a non-loopback listen address, enable
-remote access, keep `wheel` in the allowed groups, and enable the firewall
-switch. The port opens only on `ci.network.interface`.
+Do not expose the HTTP listener to the internet. Put a TLS reverse proxy in
+front and set `ci.webGui.secureCookie` if it must cross an untrusted network.
 
 ## First boot
 

@@ -66,10 +66,11 @@ $ systemctl status nix-web-gui
 $ journalctl -u nix-web-gui
 ```
 
-The listener is `127.0.0.1:8787` by default. Use an SSH tunnel, or set the Web
-settings page to allow remote access and open the firewall on
-`ci.network.interface`. PAM login uses the main account password; a locked
-password hash cannot sign in.
+The listener is `0.0.0.0:8787` and the port opens on `ci.network.interface` by
+default. If it does not answer, check `ci.network.interface` and the Web
+settings page. For loopback-only access, set `listenAddress = "127.0.0.1"`,
+`allowRemote = false` and `openFirewall = false`, then use an SSH tunnel. PAM
+login uses the main account password; a locked password hash cannot sign in.
 
 ## nix-connect does not see the target
 
