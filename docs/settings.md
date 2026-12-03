@@ -1,8 +1,8 @@
 # Settings
 
-The server exposes `nix-web-gui` on `127.0.0.1:8787` by default and also works
-with `nix-settings-gui` on a workstation. Both edit the same comment-driven
-pages and write ordinary Nix assignments.
+The server exposes `nix-web-gui` on `ci.network.interface:8787` by default and
+also works with `nix-settings-gui` on a workstation. Both edit the same
+comment-driven pages and write ordinary Nix assignments.
 
 ## Workflow
 
@@ -117,6 +117,8 @@ $ nix shell nixpkgs#libargon2 -c argon2 ...
 
 ## Safety
 
-- Keep the web GUI on loopback unless a TLS reverse proxy is in front.
+- Keep the web GUI on the trusted LAN. Do not expose the HTTP listener to the
+  internet; use a TLS reverse proxy and set `ci.webGui.secureCookie` if it must
+  cross an untrusted network.
 - Do not expose the web GUI or nix-connect to the internet.
 - Every GUI edit is a normal flake change and is reviewed before deployment.

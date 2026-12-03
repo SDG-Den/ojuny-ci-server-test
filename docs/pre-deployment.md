@@ -77,7 +77,7 @@ $ ssh <user>@server
 $ systemctl status hydra-server hydra-queue-runner hydra-builder nix-cache-discovery ojuny-ci-jobsets nix-web-gui nix-connect
 $ curl http://127.0.0.1:3000
 $ curl http://127.0.0.1:5055/nix-cache-info
-$ curl http://127.0.0.1:8787
+$ curl http://<host>:8787
 ```
 
 ## 7. Jobset
@@ -91,9 +91,9 @@ $ journalctl -u ojuny-ci-jobsets
 
 ## 8. Web GUI and remote management
 
-Open `http://127.0.0.1:8787` through an SSH tunnel and sign in with the main
-account. Confirm the Settings pages include Jobs, Builder, System, Web settings
-and Remote management.
+Open `http://<host>:8787` and sign in with the main account. Confirm the
+Settings pages include Jobs, Builder, System, Web settings and Remote
+management.
 
 On a paired administration device, confirm nix-connect sees the server on the
 information port and can reach the control port.

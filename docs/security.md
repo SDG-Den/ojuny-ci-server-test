@@ -8,9 +8,9 @@
 - nix-connect opens its information and control ports only on
   `ci.network.interface` when the Remote management page leaves the firewall
   switch on.
-- The web GUI listens on `127.0.0.1:8787` by default. A non-loopback listener
-  requires `allowRemote`, a non-empty allowed group list and the firewall
-  switch.
+- The web GUI listens on `0.0.0.0:8787` and opens port `8787` on
+  `ci.network.interface` by default. Login is limited to `allowedGroups`,
+  `wheel` by default. The default transport is plain HTTP on the trusted LAN.
 - SSH is the only globally opened port.
 - Root SSH login is disabled by default. The main account created by setup or
   the installer is the administrator.
@@ -20,15 +20,19 @@
 
 ## Public exposure
 
-Public Hydra and a public web GUI are out of scope. If you expose Hydra, put a
-reverse proxy with TLS in front and restrict access. Do not expose the cache,
-the web GUI or the nix-connect ports to the internet.
+Hydra and the web GUI are LAN services by default. If you expose either to the
+internet, put a TLS reverse proxy in front, restrict access, and set
+`ci.webGui.secureCookie` for the web GUI. Do not expose the cache or the
+nix-connect ports to the internet.
 
 ## Settings GUI
 
-The server runs `nix-web-gui` locally. It is a privileged settings editor with
-a PAM login and per-user workers. Keep it on loopback and use an SSH tunnel, or
-put a TLS reverse proxy in front and set `ci.webGui.secureCookie`.
+The server runs `nix-web-gui` as a LAN settings editor with a PAM login and
+per-user workers. It is reachable on `ci.network.interface` over HTTP by
+default. Do not expose it to the internet. If it must cross an untrusted
+network, put a TLS reverse proxy in front and set `ci.webGui.secureCookie`.
+For loopback-only access, set `ci.webGui.listenAddress = "127.0.0.1"`,
+`ci.webGui.allowRemote = false` and `ci.webGui.openFirewall = false`.
 
 `nix-settings-gui` on a workstation edits the same flake.
 

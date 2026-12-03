@@ -27,7 +27,7 @@ in
 
     listenAddress = lib.mkOption {
       type = lib.types.str;
-      default = "127.0.0.1";
+      default = "0.0.0.0";
       description = "HTTP listener address.";
     };
 
@@ -39,7 +39,7 @@ in
 
     allowRemote = lib.mkOption {
       type = lib.types.bool;
-      default = false;
+      default = true;
       description = "Allow a non-loopback listener. Requires a non-empty allowed group list.";
     };
 
@@ -51,7 +51,7 @@ in
 
     openFirewall = lib.mkOption {
       type = lib.types.bool;
-      default = false;
+      default = true;
       description = "Open the listener port on ci.network.interface.";
     };
 
@@ -95,19 +95,19 @@ in
     ci.webGui.withOjunyWidgets = false;
 
     /* @option widget = "text"; label = "Listen address"; group = "Listener"; */
-    ci.webGui.listenAddress = "127.0.0.1";
+    ci.webGui.listenAddress = "0.0.0.0";
 
     /* @option widget = "spin"; label = "Port"; group = "Listener"; min = 1; max = 65535; */
     ci.webGui.port = 8787;
 
     /* @option widget = "switch"; label = "Allow remote access"; group = "Access"; */
-    ci.webGui.allowRemote = false;
+    ci.webGui.allowRemote = true;
 
     /* @option widget = "list"; label = "Allowed groups"; group = "Access"; itemLabel = "Group"; addLabel = "Add group"; */
     ci.webGui.allowedGroups = [ "wheel" ];
 
     /* @option widget = "switch"; label = "Open the firewall"; group = "Access"; description = "Opens the port on ci.network.interface."; */
-    ci.webGui.openFirewall = false;
+    ci.webGui.openFirewall = true;
 
     /* @option widget = "text"; label = "Flake path"; group = "Flake"; placeholder = "Leave empty for the primary user's repo path"; */
     ci.webGui.flakePath = "";
