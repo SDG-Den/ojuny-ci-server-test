@@ -54,8 +54,20 @@ def set_string(root: Path, relative: str, option: str, value: str) -> None:
     )
 
 
-def write_user(root: Path, username: str, fullname: str, hashed: str, shell: str) -> None:
+def write_user(
+    root: Path,
+    username: str,
+    fullname: str,
+    hashed: str,
+    shell: str,
+    keys: list[str],
+) -> None:
     shell_line = "" if shell == "bash" else f"            shell = pkgs.{shell};\n"
+    if keys:
+        key_lines = "\n".join(f"              {nix_string(key)}" for key in keys)
+        keys_block = f"[\n{key_lines}\n            ]"
+    else:
+        keys_block = "[ ]"
     text = f"""/* @menu
    displayname = "Users";
    icon = "avatar-default-symbolic";
@@ -79,7 +91,7 @@ def write_user(root: Path, username: str, fullname: str, hashed: str, shell: str
             description = {nix_string(fullname)};
             extraGroups = [ "wheel" ];
             hashedPassword = {nix_string(hashed)};
-            openssh.authorizedKeys.keys = [ ];
+            openssh.authorizedKeys.keys = {keys_block};
 {shell_line}          }};
         }};
 
@@ -89,6 +101,41 @@ def write_user(root: Path, username: str, fullname: str, hashed: str, shell: str
 }}
 """
     (root / "modules" / "00-user.nix").write_text(text, encoding="utf-8")
+
+
+def extract_keys(root: Path) -> list[str]:
+    path = root / "modules" / "00-user.nix"
+    if not path.exists():
+        return []
+    text = path.read_text(encoding="utf-8")
+    match = re.search(r"openssh\.authorizedKeys\.keys\s*=\s*\[(.*?)\];", text, re.S)
+    if not match:
+        return []
+    return [
+        key
+        for key in re.findall(r'"((?:[^"\\]|\\.)*)"', match.group(1))
+        if not key.startswith("#")
+    ]
+
+
+def detect_interface() -> str | None:
+    try:
+        routes = json.loads(
+            subprocess.check_output(["ip", "-j", "route", "show", "default"], text=True)
+        )
+        for route in routes:
+            if route.get("dev"):
+                return route["dev"]
+    except (OSError, subprocess.CalledProcessError, json.JSONDecodeError):
+        pass
+    try:
+        links = json.loads(subprocess.check_output(["ip", "-j", "link"], text=True))
+        for link in links:
+            if link.get("ifname") != "lo" and link.get("operstate") == "UP":
+                return link["ifname"]
+    except (OSError, subprocess.CalledProcessError, json.JSONDecodeError):
+        pass
+    return None
 
 
 def write_host(root: Path, hostname: str) -> None:
@@ -126,6 +173,7 @@ def main() -> int:
     parser.add_argument("--timezone", default=None)
     parser.add_argument("--locale", default=None)
     parser.add_argument("--keymap", default=None)
+    parser.add_argument("--interface", default=None)
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--non-interactive", action="store_true")
     args = parser.parse_args()
@@ -147,7 +195,8 @@ def main() -> int:
             raise RuntimeError("modules/00-user.nix exists (pass --force)")
 
         fullname = args.fullname or args.username
-        write_user(root, args.username, fullname, args.hashed_password, args.shell)
+        keys = extract_keys(root)
+        write_user(root, args.username, fullname, args.hashed_password, args.shell, keys)
         write_host(root, args.hostname)
 
         set_string(root, "nixos/settings.nix", "ci.hostName", args.hostname)
@@ -157,6 +206,11 @@ def main() -> int:
             set_string(root, "nixos/settings.nix", "ci.locale", args.locale)
         if args.keymap:
             set_string(root, "nixos/settings.nix", "ci.keyMap", args.keymap)
+        interface = args.interface or detect_interface()
+        if interface:
+            set_string(root, "nixos/network.nix", "ci.network.interface", interface)
+        else:
+            print("prepare-repo: could not detect the network interface", file=sys.stderr)
         set_string(root, "nixos/nix-connect.nix", "ci.nixConnect.registration.host", args.hostname)
         set_string(root, "modules/00-system.nix", "system.stateVersion", args.state_version)
         set_string(root, "modules/00-system.nix", "ojuny.repoPath", args.clone_relative)
