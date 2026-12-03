@@ -88,8 +88,6 @@ names.
 
 - Garbage collection: enable, schedule and arguments.
 - Store optimisation.
-- Passwordless sudo for wheel.
-- Root SSH login policy.
 
 ## Remote management page
 
