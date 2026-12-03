@@ -35,17 +35,6 @@
       description = "Run automatic Nix store optimisation.";
     };
 
-    passwordlessSudo = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Let wheel members run sudo without a password.";
-    };
-
-    sshPermitRootLogin = lib.mkOption {
-      type = lib.types.enum [ "no" "prohibit-password" "yes" ];
-      default = "no";
-      description = "OpenSSH PermitRootLogin setting.";
-    };
   };
 
   config = {
@@ -61,12 +50,6 @@
     /* @option widget = "switch"; label = "Optimise the store"; group = "Garbage collection"; */
     ci.system.optimise = true;
 
-    /* @option widget = "switch"; label = "Passwordless sudo"; group = "Administration"; */
-    ci.system.passwordlessSudo = true;
-
-    /* @option widget = "dropdown"; choices = [ "no" "prohibit-password" "yes" ]; label = "Root SSH login"; group = "Administration"; */
-    ci.system.sshPermitRootLogin = "no";
-
     environment.etc."ojuny/flake-path".text = config.ojuny.repoPath;
 
     users.mutableUsers = false;
@@ -79,7 +62,7 @@
     services.openssh = {
       enable = true;
       ports = [ config.ci.ssh.port ];
-      settings.PermitRootLogin = config.ci.system.sshPermitRootLogin;
+      settings.PermitRootLogin = "no";
     };
 
     networking.firewall = {
@@ -116,7 +99,5 @@
       jq
       tmux
     ];
-
-    security.sudo.wheelNeedsPassword = !config.ci.system.passwordlessSudo;
   };
 }
