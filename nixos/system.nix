@@ -69,6 +69,8 @@
       settings.PermitRootLogin = "no";
     };
 
+    services.qemuGuest.enable = true;
+
     networking.firewall = {
       enable = true;
       allowedTCPPorts = [ config.ci.ssh.port ];

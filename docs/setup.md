@@ -88,7 +88,8 @@ $ nix run .#proxmox-image -- --output result
 ```
 
 Import the image into Proxmox and boot it. The image uses the same disk layout
-and settings.
+and settings. The QEMU guest agent is enabled on the image and on installed
+hosts, so Proxmox can report the guest IP and request a clean shutdown.
 
 ## Web GUI
 
