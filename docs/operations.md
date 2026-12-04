@@ -79,6 +79,18 @@ $ systemctl status nix-store-heal.timer nix-store-verify.timer
 $ journalctl -u nix-store-heal -u nix-store-verify
 ```
 
+Run a repair on demand:
+
+```console
+$ sudo systemctl start nix-store-heal.service
+$ sudo ojuny-store-heal -2h
+```
+
+`ojuny-store-heal` takes a journal window and runs the same logic. A path that
+no substituter has is deleted when it is a derivation, so the next Hydra
+evaluation recreates and rebuilds it. A corrupt output that is not a derivation
+is left in place and reported.
+
 ## Logs
 
 ```console
