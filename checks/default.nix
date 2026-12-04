@@ -143,6 +143,16 @@ let
       touch $out
     '';
 
+    store-heal = pkgs.runCommand "check-store-heal" { } ''
+      test -n "${configuration.systemd.services.nix-store-heal.serviceConfig.ExecStart}"
+      test "${configuration.systemd.timers.nix-store-heal.timerConfig.OnUnitActiveSec}" = "10min"
+      test "${configuration.systemd.timers.nix-store-verify.timerConfig.OnCalendar}" = "daily"
+      test "${configuration.systemd.services.nix-store-verify.serviceConfig.ExecStart}" = "${pkgs.nix}/bin/nix-store --verify --check-contents --repair"
+      test "${configuration.systemd.services.hydra-evaluator.unitConfig.OnFailure}" = "nix-store-heal.service"
+      test "${configuration.systemd.services.hydra-queue-runner.unitConfig.OnFailure}" = "nix-store-heal.service"
+      touch $out
+    '';
+
     deployment-apps = pkgs.runCommand "check-deployment-apps" { } ''
       test -x ${apps.prepare-repo.program}
       test -x ${apps.regenerate-hardware.program}
@@ -205,6 +215,7 @@ checks
     echo ${checks.nix-connect} >/dev/null
     echo ${checks.qemu-guest} >/dev/null
     echo ${checks.hydra-db} >/dev/null
+    echo ${checks.store-heal} >/dev/null
     echo ${checks.deployment-apps} >/dev/null
     echo ${checks.hydra-jobs} >/dev/null
     echo ${checks.ojuny-cli} >/dev/null
