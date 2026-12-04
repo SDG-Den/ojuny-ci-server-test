@@ -13,6 +13,11 @@ let
       set -euo pipefail
 
       window="''${1:--30min}"
+
+      case "$window" in
+        [0-9]*) window="-$window" ;;
+      esac
+
       units=(hydra-evaluator hydra-queue-runner)
 
       mapfile -t paths < <(
@@ -50,7 +55,7 @@ in
       description = "Repair corrupt Nix store paths named in CI failure logs";
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${heal}/bin/nix-store-heal 30min";
+        ExecStart = "${heal}/bin/nix-store-heal -30min";
         Nice = 10;
         IOSchedulingClass = "idle";
         PrivateTmp = true;
