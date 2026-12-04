@@ -292,10 +292,30 @@
         hydraJobs =
           let
             pkgs = nixpkgs.legacyPackages.x86_64-linux;
+            lib = pkgs.lib;
             checks = self.checks.x86_64-linux;
             fullChecks = builtins.filter (name: name != "hydra-jobs" && name != "default") (
               builtins.attrNames checks
             );
+            hydraPackages = lib.filterAttrs (_: lib.isDerivation) self.packages.x86_64-linux;
+            hydraToplevels =
+              lib.mapAttrs'
+                (
+                  name: configuration:
+                  lib.nameValuePair "nixos-${name}" (
+                    if name == "ci" then
+                      self.nixosConfigurations.ci.config.system.build.toplevel
+                    else
+                      configuration.config.system.build.toplevel
+                  )
+                )
+                (
+                  lib.filterAttrs (
+                    _: configuration:
+                    (configuration.pkgs.stdenv.hostPlatform.system or null) == "x86_64-linux"
+                    && configuration.config.system.build ? toplevel
+                  ) self.nixosConfigurations
+                );
             generatedHardware =
               builtins.match ".*fileSystems.*" (builtins.readFile ./modules/00-hardware.nix) != null;
           in
@@ -306,14 +326,13 @@
                 "default"
               ]
               // {
-                full =
-                  if generatedHardware then
-                    self.nixosConfigurations.ci.config.system.build.toplevel
-                  else
-                    pkgs.buildEnv {
-                      name = "ojuny-ci-server-full";
-                      paths = map (name: checks.${name}) fullChecks;
-                    };
+                full = pkgs.buildEnv {
+                  name = "ojuny-ci-server-full";
+                  paths =
+                    map (name: checks.${name}) fullChecks
+                    ++ lib.attrValues hydraPackages
+                    ++ lib.optionals generatedHardware (lib.attrValues hydraToplevels);
+                };
               };
           };
 
