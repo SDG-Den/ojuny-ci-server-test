@@ -58,6 +58,27 @@ Restore into an empty database before starting Hydra.
 `nix.gc` runs on the schedule set by the System page and deletes generations
 older than 30 days by default. Change the schedule and arguments there.
 
+## Store health
+
+Two units repair a corrupt Nix store:
+
+- `nix-store-heal.service` scans the `hydra-evaluator` and
+  `hydra-queue-runner` journals for `file is empty`, `is corrupted` and
+  `unexpected end of file`, then runs `nix-store --repair-path` on each path
+  it finds. It runs every ten minutes, after boot, and when either Hydra unit
+  fails. A path that is not on a substituter is reported and left for Hydra to
+  rebuild.
+- `nix-store-verify.service` runs
+  `nix-store --verify --check-contents --repair` daily with a randomized
+  one-hour delay, at idle I/O priority.
+
+Inspect them with:
+
+```console
+$ systemctl status nix-store-heal.timer nix-store-verify.timer
+$ journalctl -u nix-store-heal -u nix-store-verify
+```
+
 ## Logs
 
 ```console

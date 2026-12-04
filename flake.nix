@@ -302,7 +302,7 @@
               lib.mapAttrs'
                 (
                   name: configuration:
-                  lib.nameValuePair "nixos-${name}" (
+                  lib.nameValuePair "system-${name}" (
                     if name == "ci" then
                       self.nixosConfigurations.ci.config.system.build.toplevel
                     else
@@ -325,6 +325,8 @@
                 "hydra-jobs"
                 "default"
               ]
+              // hydraPackages
+              // hydraToplevels
               // {
                 full = pkgs.buildEnv {
                   name = "ojuny-ci-server-full";
