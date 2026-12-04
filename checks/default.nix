@@ -131,6 +131,17 @@ let
       touch $out
     '';
 
+    qemu-guest = pkgs.runCommand "check-qemu-guest" { } ''
+      test "${if configuration.services.qemuGuest.enable then "1" else "0"}" = "1"
+      touch $out
+    '';
+
+    hydra-db = pkgs.runCommand "check-hydra-db" { } ''
+      test "${toString configuration.services.postgresql.settings.max_connections}" = "200"
+      test "${toString configuration.services.hydra.maxServers}" = "10"
+      touch $out
+    '';
+
     deployment-apps = pkgs.runCommand "check-deployment-apps" { } ''
       test -x ${apps.prepare-repo.program}
       test -x ${apps.regenerate-hardware.program}
@@ -191,6 +202,8 @@ checks
     echo ${checks.primary-user} >/dev/null
     echo ${checks.web-gui} >/dev/null
     echo ${checks.nix-connect} >/dev/null
+    echo ${checks.qemu-guest} >/dev/null
+    echo ${checks.hydra-db} >/dev/null
     echo ${checks.deployment-apps} >/dev/null
     echo ${checks.hydra-jobs} >/dev/null
     echo ${checks.ojuny-cli} >/dev/null

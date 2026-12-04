@@ -9,6 +9,14 @@ $ journalctl -u hydra-server -u postgresql
 
 Check that PostgreSQL is running and that the Hydra database exists.
 
+## Hydra reports no PostgreSQL connection slots
+
+If `hydra-server` logs `remaining connection slots are reserved for roles with
+the SUPERUSER attribute`, inspect `pg_stat_activity` and restart `postgresql`
+and `hydra-server` if connections have leaked. The server raises
+`max_connections` to 200 with 10 superuser-reserved slots and limits the Hydra
+web server to 10 workers.
+
 ## Builds stay queued
 
 ```console

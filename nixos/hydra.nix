@@ -92,6 +92,9 @@
       useSubstitutes = config.ci.hydra.useSubstitutes;
       minimumDiskFree = config.ci.hydra.minimumDiskFree;
       minimumDiskFreeEvaluator = config.ci.hydra.minimumDiskFreeEvaluator;
+      maxServers = 10;
+      maxSpareServers = 3;
+      minSpareServers = 2;
 
       queueRunner.settings = {
         maxOutputSize = config.ci.hydra.maxOutputSize;
@@ -100,5 +103,9 @@
     };
 
     services.postgresql.enable = config.ci.hydra.enable;
+    services.postgresql.settings = lib.mkIf config.ci.hydra.enable {
+      max_connections = 200;
+      superuser_reserved_connections = 10;
+    };
   };
 }
