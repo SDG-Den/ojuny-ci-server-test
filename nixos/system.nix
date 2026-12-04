@@ -71,6 +71,14 @@
 
     services.qemuGuest.enable = true;
 
+    systemd.services.qemu-guest-agent = {
+      unitConfig.ConditionPathExists = "/dev/virtio-ports/org.qemu.guest_agent.0";
+      serviceConfig = {
+        Restart = lib.mkForce "on-failure";
+        RestartSec = lib.mkForce 5;
+      };
+    };
+
     networking.firewall = {
       enable = true;
       allowedTCPPorts = [ config.ci.ssh.port ];

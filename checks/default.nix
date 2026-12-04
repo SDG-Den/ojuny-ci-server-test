@@ -133,6 +133,7 @@ let
 
     qemu-guest = pkgs.runCommand "check-qemu-guest" { } ''
       test "${if configuration.services.qemuGuest.enable then "1" else "0"}" = "1"
+      test "${configuration.systemd.services.qemu-guest-agent.unitConfig.ConditionPathExists}" = "/dev/virtio-ports/org.qemu.guest_agent.0"
       touch $out
     '';
 
