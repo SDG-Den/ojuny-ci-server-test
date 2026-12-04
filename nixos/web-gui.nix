@@ -88,9 +88,6 @@ in
   };
 
   config = {
-    /* @option widget = "switch"; label = "Enable web settings"; group = "Web settings"; */
-    ci.webGui.enable = true;
-
     /* @option widget = "switch"; label = "Ojuny desktop widgets"; group = "Web settings"; advanced = true; */
     ci.webGui.withOjunyWidgets = false;
 
@@ -129,6 +126,7 @@ in
       withOjunyWidgets = config.ci.webGui.withOjunyWidgets;
       listenAddress = config.ci.webGui.listenAddress;
       port = config.ci.webGui.port;
+      theme = "tokyo-night-storm";
       allowRemote = config.ci.webGui.allowRemote;
       allowedGroups = config.ci.webGui.allowedGroups;
       openFirewall = false;

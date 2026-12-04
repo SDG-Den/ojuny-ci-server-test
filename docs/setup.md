@@ -5,7 +5,6 @@
 - Nix with `nix-command` and `flakes`.
 - A target machine with sudo, or a live target booted from a nix-connect
   deploytarget ISO or an ojuny-installer ISO.
-- The target disk name.
 - `nix-settings-gui` on a workstation, or `nix-web-gui` after setup.
 
 ## Setup app
@@ -17,9 +16,9 @@ $ nix run .#setup
 ```
 
 The app clones the fork to `repos/nix-flake`, generates the hardware module,
-writes the account page with the password hash and SSH keys, sets the hostname,
-disk and repository path, seeds the nix-connect registration, and offers a
-rebuild and reboot. `ci.adminUser` is derived from the account page.
+writes the account page with the password hash and SSH keys, sets the hostname
+and repository path, seeds the nix-connect registration, and offers a rebuild
+and reboot. `ci.adminUser` is derived from the account page.
 
 ## Deployment applets
 
@@ -118,6 +117,7 @@ front and set `ci.webGui.secureCookie` if it must cross an untrusted network.
 4. Open `http://<host>:3000` from the LAN.
 5. Check `systemctl status ojuny-ci-jobsets`.
 6. Confirm the `ojuny` project and its jobset exist in Hydra.
+7. Check `ojuny --version` and `sudo ojuny --dry-run rebuild`.
 
 ## Upgrades and rollback
 

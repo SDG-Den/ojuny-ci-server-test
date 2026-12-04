@@ -7,11 +7,6 @@
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:vic/import-tree";
 
-    disko = {
-      url = "github:nix-community/disko";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     nix-cache-discovery = {
       url = "github:ojuny-project/nix-cache-discovery";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -24,6 +19,11 @@
 
     nix-web-gui = {
       url = "github:ojuny-project/nix-web-gui";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    ojuny-cli = {
+      url = "github:ojuny-project/ojuny-cli";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -271,27 +271,51 @@
           in
           import ./checks {
             inherit pkgs configuration jobsetsJson;
+            hydraJobs = self.hydraJobs;
             apps = self.apps.${system};
             root = ./.;
+            inherit self nixpkgs inputs;
           }
         );
 
-        deploy.nodes = builtins.mapAttrs (
-          name: configuration: {
-            hostname = name;
-            sshUser = configuration.config.ci.adminUser;
-            profiles.system = {
-              user = "root";
-              path =
-                inputs.deploy-rs.lib.${configuration.config.nixpkgs.hostPlatform.system}.activate.nixos
-                  configuration;
-            };
-          }
-        ) self.nixosConfigurations;
+        deploy.nodes = builtins.mapAttrs (name: configuration: {
+          hostname = name;
+          sshUser = configuration.config.ci.adminUser;
+          profiles.system = {
+            user = "root";
+            path =
+              inputs.deploy-rs.lib.${configuration.config.nixpkgs.hostPlatform.system}.activate.nixos
+                configuration;
+          };
+        }) self.nixosConfigurations;
 
-        hydraJobs = {
-          x86_64-linux = self.checks.x86_64-linux;
-        };
+        hydraJobs =
+          let
+            pkgs = nixpkgs.legacyPackages.x86_64-linux;
+            checks = self.checks.x86_64-linux;
+            fullChecks = builtins.filter (name: name != "hydra-jobs" && name != "default") (
+              builtins.attrNames checks
+            );
+            generatedHardware =
+              builtins.match ".*fileSystems.*" (builtins.readFile ./modules/00-hardware.nix) != null;
+          in
+          {
+            x86_64-linux =
+              builtins.removeAttrs checks [
+                "hydra-jobs"
+                "default"
+              ]
+              // {
+                full =
+                  if generatedHardware then
+                    self.nixosConfigurations.ci.config.system.build.toplevel
+                  else
+                    pkgs.buildEnv {
+                      name = "ojuny-ci-server-full";
+                      paths = map (name: checks.${name}) fullChecks;
+                    };
+              };
+          };
 
         formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
       };

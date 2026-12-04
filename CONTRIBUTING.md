@@ -30,9 +30,6 @@ request.
 - Keep the five installer modules declared: `host-imports`,
   `system-configuration`, `users`, `system-hardware` and `system-bootloader`.
   The `checks.template` gate runs the Ojuny template check.
-- Keep the disko module and devices in `modules/00-disk.nix`, imported by
-  `system-bootloader`. The installer rewrites `00-hardware.nix`, so a disko
-  import in `host-imports` breaks the installer path.
 - Keep the account in the generated `modules/00-user.nix` page. `ci.adminUser`
   is derived from `ojuny.primaryUser` or that page. Do not move the account
   wiring into `host-imports`.
@@ -53,8 +50,11 @@ $ nix build .#checks.x86_64-linux.default
 
 The checks include `settings-eval`, `jobsets-schema`, `storage-assertions`,
 `options-coverage`, `template`, `installer-ownership`, `primary-user`,
-`web-gui`, `nix-connect` and `deployment-apps`. `options-coverage` also runs
-the `check-menu-coverage` gate.
+`web-gui`, `nix-connect`, `deployment-apps`, `hydra-jobs`, `ojuny-cli` and
+`web-settings-hidden`. `options-coverage` also runs the `check-menu-coverage`
+gate. The generated Hydra jobset contract is checked with
+`python3 scripts/check-hydra-jobs.py result` in pre-deployment, because it
+needs network access.
 
 ## Issues
 

@@ -41,11 +41,8 @@ generate-user --force --state-version "$state_version"
 read -rp "Hostname [$(uname -n)]: " hostname
 hostname="${hostname:-$(uname -n)}"
 
-read -rp "Target disk [/dev/vda]: " disk
-disk="${disk:-/dev/vda}"
-
 echo "==> create-new-system"
-create-new-system --force --state-version="$state_version" --hostname="$hostname" --disk="$disk"
+create-new-system --force --state-version="$state_version" --hostname="$hostname"
 
 python3 scripts/set-setting.py --file modules/00-system.nix --string ojuny.repoPath "$clone_dir"
 host="$(python3 scripts/flake_structure.py --root "$clone_dir" current-host)"

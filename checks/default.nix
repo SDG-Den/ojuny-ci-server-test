@@ -2,8 +2,12 @@
   pkgs,
   configuration,
   jobsetsJson,
+  hydraJobs,
   apps,
   root,
+  self,
+  nixpkgs,
+  inputs,
 }:
 
 let
@@ -29,9 +33,7 @@ let
   };
 
   groupNames = builtins.filter (
-    name:
-    builtins.isAttrs configuration.ci.jobs.${name}
-    && (configuration.ci.jobs.${name} ? enable)
+    name: builtins.isAttrs configuration.ci.jobs.${name} && (configuration.ci.jobs.${name} ? enable)
   ) (builtins.attrNames configuration.ci.jobs);
 
   checks = {
@@ -42,44 +44,71 @@ let
       touch $out
     '';
 
-    jobsets-schema = pkgs.runCommand "check-jobsets-schema" {
-      nativeBuildInputs = [ pkgs.python3 ];
-    } ''
-      python3 ${./jobsets_schema.py} ${jobsetsJson} ${
-        pkgs.writeText "groups.json" (builtins.toJSON groupNames)
-      }
-      touch $out
-    '';
+    jobsets-schema =
+      pkgs.runCommand "check-jobsets-schema"
+        {
+          nativeBuildInputs = [ pkgs.python3 ];
+        }
+        ''
+          python3 ${./jobsets_schema.py} ${jobsetsJson} ${pkgs.writeText "groups.json" (builtins.toJSON groupNames)}
+          touch $out
+        '';
 
-    storage-assertions = pkgs.runCommand "check-storage-assertions" {
-      nativeBuildInputs = [ pkgs.python3 ];
-    } ''
-      python3 ${./storage_assertions.py} ${
-        pkgs.writeText "mounts.json" (builtins.toJSON configuration.ci.storage.mounts)
-      }
-      touch $out
-    '';
+    storage-assertions =
+      pkgs.runCommand "check-storage-assertions"
+        {
+          nativeBuildInputs = [ pkgs.python3 ];
+        }
+        ''
+          python3 ${./storage_assertions.py} ${pkgs.writeText "mounts.json" (builtins.toJSON configuration.ci.storage.mounts)}
+          touch $out
+        '';
 
-    options-coverage = pkgs.runCommand "check-options-coverage" {
-      nativeBuildInputs = [ pkgs.python3 ];
-    } ''
-      python3 ${./options_coverage.py} ${../modules} ${../nixos}
-      touch $out
-    '';
+    options-coverage =
+      pkgs.runCommand "check-options-coverage"
+        {
+          nativeBuildInputs = [ pkgs.python3 ];
+        }
+        ''
+          python3 ${./options_coverage.py} ${../modules} ${../nixos}
+          touch $out
+        '';
 
-    template = pkgs.runCommand "check-template-static" {
-      nativeBuildInputs = [ pkgs.python3 ];
-    } ''
-      python3 ${checkSrc}/check-template.py --root ${root} --static
-      touch $out
-    '';
+    template =
+      pkgs.runCommand "check-template-static"
+        {
+          nativeBuildInputs = [ pkgs.python3 ];
+        }
+        ''
+          python3 ${checkSrc}/check-template.py --root ${root} --static
+          touch $out
+        '';
 
-    installer-ownership = pkgs.runCommand "check-installer-ownership" {
-      nativeBuildInputs = [ pkgs.python3 ];
-    } ''
-      python3 ${./installer_ownership.py} ${root}
-      touch $out
-    '';
+    compiler-builder =
+      pkgs.runCommand "check-compiler-builder"
+        {
+          nativeBuildInputs = [
+            pkgs.python3
+            pkgs.bash
+            pkgs.coreutils
+            pkgs.git
+          ];
+        }
+        ''
+          cd ${root}
+          python3 tests/compiler-builder/test_compiler_builder.py -v
+          touch $out
+        '';
+
+    installer-ownership =
+      pkgs.runCommand "check-installer-ownership"
+        {
+          nativeBuildInputs = [ pkgs.python3 ];
+        }
+        ''
+          python3 ${./installer_ownership.py} ${root}
+          touch $out
+        '';
 
     primary-user = pkgs.runCommand "check-primary-user" { } ''
       test "${primaryUserNested}" = "den"
@@ -107,9 +136,50 @@ let
       test -x ${apps.regenerate-hardware.program}
       touch $out
     '';
+
+    hydra-jobs = pkgs.runCommand "check-hydra-jobs" { } ''
+      test "${builtins.concatStringsSep "," (builtins.attrNames hydraJobs)}" = "x86_64-linux"
+      test "${if hydraJobs.x86_64-linux ? full then "1" else "0"}" = "1"
+      touch $out
+    '';
+
+    ojuny-cli =
+      let
+        ojuny = builtins.head (
+          builtins.filter (
+            package: (package.pname or "") == "ojuny-cli"
+          ) configuration.environment.systemPackages
+        );
+      in
+      pkgs.runCommand "check-ojuny-cli" { } ''
+        export HOME="$(mktemp -d)"
+        test -x ${ojuny}/bin/ojuny
+        ${ojuny}/bin/ojuny --version
+        ${ojuny}/bin/ojuny rebuild --help
+        touch $out
+      '';
+
+    web-settings-hidden = pkgs.runCommand "check-web-settings-hidden" { } ''
+      if grep -R "Enable web settings" ${root}/nixos ${root}/modules; then
+        echo "the web settings enable switch must stay hidden" >&2
+        exit 1
+      fi
+      touch $out
+    '';
   };
 in
 checks
+// import ../tests/light-nix/checks.nix {
+  inherit
+    pkgs
+    configuration
+    self
+    nixpkgs
+    inputs
+    hydraJobs
+    root
+    ;
+}
 // {
   default = pkgs.runCommand "check-default" { } ''
     echo ${checks.settings-eval} >/dev/null
@@ -122,6 +192,9 @@ checks
     echo ${checks.web-gui} >/dev/null
     echo ${checks.nix-connect} >/dev/null
     echo ${checks.deployment-apps} >/dev/null
+    echo ${checks.hydra-jobs} >/dev/null
+    echo ${checks.ojuny-cli} >/dev/null
+    echo ${checks.web-settings-hidden} >/dev/null
     touch $out
   '';
 }

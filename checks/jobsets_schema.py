@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Validate the generated Ojuny Hydra jobset JSON."""
+"""Validate the generated Ojuny Hydra jobset JSON against Hydra's schema."""
 
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -17,6 +18,29 @@ FLAKE_PREFIXES = (
     "http://",
     "https://",
 )
+
+ALLOWED_KEYS = {
+    "enabled",
+    "hidden",
+    "type",
+    "flake",
+    "description",
+    "nixexprinput",
+    "nixexprpath",
+    "checkinterval",
+    "schedulingshares",
+    "enableemail",
+    "enable_dynamic_run_command",
+    "emailoverride",
+    "keepnr",
+}
+
+FLAG_KEYS = {"hidden", "enableemail", "enable_dynamic_run_command"}
+NAME_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9-_.]*$")
+
+
+def integer(value) -> bool:
+    return type(value) is int
 
 
 def main(argv: list[str]) -> int:
@@ -35,19 +59,61 @@ def main(argv: list[str]) -> int:
         if not isinstance(jobset, dict):
             failures.append(f"{name}: not an object")
             continue
-        if not name:
-            failures.append("jobset name must not be empty")
-        if jobset.get("type") != 1:
-            failures.append(f"{name}: type must be 1 for a flake jobset")
+        if not name or not NAME_PATTERN.fullmatch(name):
+            failures.append(f"{name}: invalid jobset name")
+
+        unknown = set(jobset) - ALLOWED_KEYS
+        if unknown:
+            failures.append(
+                f"{name}: unsupported keys: {', '.join(sorted(unknown))}"
+            )
+        for key in ("job", "system", "extraParameters"):
+            if key in jobset:
+                failures.append(f"{name}: {key} is not a flake jobset field")
+
+        if not integer(jobset.get("type")) or jobset.get("type") != 1:
+            failures.append(f"{name}: type must be the integer 1 for a flake jobset")
+        if jobset.get("type") == 1:
+            for key in ("nixexprinput", "nixexprpath"):
+                if key in jobset:
+                    failures.append(f"{name}: {key} is not valid for a flake jobset")
+
         flake = jobset.get("flake")
-        if not isinstance(flake, str) or not flake.startswith(FLAKE_PREFIXES):
-            failures.append(f"{name}: flake must be a flake ref or git URL")
-        if jobset.get("enabled") not in (0, 1):
-            failures.append(f"{name}: enabled must be 0 or 1")
+        if (
+            not isinstance(flake, str)
+            or not flake
+            or any(character.isspace() for character in flake)
+            or "#" in flake
+            or not flake.startswith(FLAKE_PREFIXES)
+        ):
+            failures.append(
+                f"{name}: flake must be a whitespace-free flake ref or git URL without a fragment"
+            )
+
+        enabled = jobset.get("enabled")
+        if not integer(enabled) or enabled not in (0, 1):
+            failures.append(f"{name}: enabled must be the integer 0 or 1")
+
+        checkinterval = jobset.get("checkinterval")
+        if not integer(checkinterval) or checkinterval < 0:
+            failures.append(f"{name}: checkinterval must be a non-negative integer")
+
+        shares = jobset.get("schedulingshares")
+        if not integer(shares) or shares <= 0:
+            failures.append(f"{name}: schedulingshares must be a positive integer")
+
+        keepnr = jobset.get("keepnr")
+        if not integer(keepnr) or keepnr < 0:
+            failures.append(f"{name}: keepnr must be a non-negative integer")
+
         if not isinstance(jobset.get("description"), str):
             failures.append(f"{name}: description must be a string")
-        if not isinstance(jobset.get("checkinterval"), int):
-            failures.append(f"{name}: checkinterval must be an integer")
+        if "emailoverride" in jobset and not isinstance(jobset["emailoverride"], str):
+            failures.append(f"{name}: emailoverride must be a string")
+        for key in FLAG_KEYS:
+            if key in jobset and type(jobset[key]) is not bool:
+                failures.append(f"{name}: {key} must be a boolean")
+
         if groups is not None and not any(name.startswith(group + "-") for group in groups):
             failures.append(
                 f"{name}: name must start with one of: {', '.join(sorted(groups))}"

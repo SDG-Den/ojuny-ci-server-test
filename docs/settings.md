@@ -98,7 +98,6 @@ host.
 
 ## Web settings page
 
-- Enable or disable the service.
 - Listener address and port, remote access and allowed groups.
 - Firewall switch, which opens the port on `ci.network.interface`.
 - Flake path, startup page, session lifetime, session cap and secure cookie.
