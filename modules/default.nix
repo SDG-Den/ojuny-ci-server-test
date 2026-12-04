@@ -5,12 +5,12 @@
     imports = [
       self.modules.nixos.system-configuration
       self.modules.nixos.users
+      self.modules.nixos.ojuny-cli
       self.modules.nixos.system-hardware
       self.modules.nixos.system-bootloader
       ../nixos/settings.nix
       ../nixos/system.nix
       ../nixos/network.nix
-      ../nixos/disk.nix
       ../nixos/storage.nix
       ../nixos/storage-backend.nix
       ../nixos/cache.nix

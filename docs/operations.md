@@ -10,6 +10,12 @@ $ nix flake update
 $ sudo nixos-rebuild switch --flake .#ci
 ```
 
+Or use the Ojuny CLI, which reads the absolute `/etc/ojuny/flake-path`:
+
+```console
+$ sudo ojuny rebuild
+```
+
 The server is a rolling flake. The lock is the snapshot.
 
 ## Rollback
@@ -19,6 +25,12 @@ the bootloader, or:
 
 ```console
 $ sudo nixos-rebuild switch --rollback
+```
+
+Or:
+
+```console
+$ sudo ojuny rebuild rollback <generation>
 ```
 
 nix-connect uses deploy-rs magic rollback for remote updates.

@@ -21,7 +21,6 @@ Open the flake in `nix-settings-gui`, or run setup and use the web GUI later:
 - `ci.hydra.adminPasswordHash` to an Argon2id hash. The template value is
   locked.
 - `ci.network.interface` to the real interface name
-- `ci.disk.device` to the target disk
 - `ci.hostName` if the default is not suitable
 - `ci.nixConnect.registration.repository` to the public fork URL
 
@@ -54,6 +53,16 @@ the evaluation before deployment. The likely causes are:
 - an interface name that conflicts with the network module
 - a mount that the storage assertion rejects
 
+Check the generated Hydra jobset contract before deploying:
+
+```console
+$ nix build .#packages.x86_64-linux.jobsets-json
+$ python3 scripts/check-hydra-jobs.py result
+```
+
+This needs network access and evaluates every repository `hydraJobs`. It is not
+part of the sandboxed `nix flake check`.
+
 ## 4. Build the server
 
 ```console
@@ -68,7 +77,7 @@ For a live target, boot the nix-connect deploytarget ISO and run the install
 from `nixconnect` or the nix-connect GUI. For an installed machine, run
 `nix run .#setup` on the target and choose rebuild and reboot.
 
-The target disk comes from `ci.disk.device`. Confirm it before starting.
+The installer or hardware generator owns the disk layout. Confirm the target hardware before starting.
 
 ## 6. First boot
 
@@ -109,7 +118,6 @@ These are implemented but not runtime-tested:
 - the nix-connect live install and update flow
 - the nix-web-gui PAM login and settings save on the server
 - the installer ISO install and the derived `ci.adminUser`
-- the disko layout on the target disk
 - the Proxmox image
 - the aarch64 configuration
 - cache discovery from a second host

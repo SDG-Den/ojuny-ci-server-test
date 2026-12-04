@@ -12,6 +12,7 @@ Configure it in the browser with `nix-web-gui`, manage it over the LAN with
 - `nix-web-gui` for browser-based flake settings
 - `nix-connect` for LAN discovery, pairing, install and update
 - `prepare-repo` and `regenerate-hardware` deployment applets for installers
+- The `ojuny` CLI for `ojuny rebuild` and system checks
 - `nix-cache-discovery` for the server store and LAN peers
 - PostgreSQL for Hydra
 - Optional extra filesystems for artifacts, release staging and archival

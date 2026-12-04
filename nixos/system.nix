@@ -2,7 +2,7 @@
    displayname = "System";
    icon = "computer-symbolic";
    order = 100;
-   description = "Garbage collection, optimise, sudo and SSH policy";
+   description = "Garbage collection and store optimisation";
 */
 
 { config, lib, pkgs, ... }:
@@ -50,7 +50,11 @@
     /* @option widget = "switch"; label = "Optimise the store"; group = "Garbage collection"; */
     ci.system.optimise = true;
 
-    environment.etc."ojuny/flake-path".text = config.ojuny.repoPath;
+    environment.etc."ojuny/flake-path".text =
+      if lib.hasPrefix "/" config.ojuny.repoPath then
+        config.ojuny.repoPath
+      else
+        "${config.users.users.${config.ci.adminUser}.home}/${config.ojuny.repoPath}";
 
     users.mutableUsers = false;
     users.groups.networkmanager = { };

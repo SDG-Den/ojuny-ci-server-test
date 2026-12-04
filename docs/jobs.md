@@ -23,6 +23,33 @@ repositories and `ojuny-ci-server`.
 Each jobset points at a flake and uses its `hydraJobs` output. The jobset name
 is `<group>-<repository>`.
 
+## Full build and system contract
+
+Hydra flake jobsets evaluate the whole `hydraJobs` output. They cannot select a
+sub-attribute or filter systems from the jobset JSON. Every repository must
+therefore expose only `x86_64-linux` and include a `full` attribute:
+
+```nix
+hydraJobs = {
+  x86_64-linux = {
+    full = self.packages.x86_64-linux.default;
+    checks = self.checks.x86_64-linux;
+  };
+};
+```
+
+Use the system toplevel for NixOS repositories, the default package for package
+repositories, and a `buildEnv` when several packages must be cached. Do not add
+non-x86 systems under `hydraJobs`. The group name is only a jobset label; it
+does not select a subset of jobs.
+
+Check the generated jobsets with:
+
+```console
+$ nix build .#packages.x86_64-linux.jobsets-json
+$ python3 scripts/check-hydra-jobs.py result
+```
+
 ## Repository overrides
 
 Override a name without changing the list:

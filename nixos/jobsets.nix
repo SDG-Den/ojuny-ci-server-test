@@ -68,6 +68,12 @@ in
               description = "Branch or revision. Appended to github:, gitlab: and sourcehut: refs; passed as ?ref= otherwise.";
             };
 
+            dir = lib.mkOption {
+              type = lib.types.str;
+              default = "";
+              description = "Subdirectory inside a monorepo flake, passed as ?dir=.";
+            };
+
             groups = lib.mkOption {
               type = lib.types.str;
               default = "checks";
@@ -103,7 +109,7 @@ in
     # @option widget = "switch"; label = "Install report"; group = "Job groups";
     ci.jobs.installReport.enable = true;
 
-    # @option widget = "table-list"; label = "Extra repositories"; columns = [ "name" "url" "ref" "groups" ]; columnTypes = [ "str" "str" "str" "str" ]; addLabel = "Add repository"; group = "Repositories"; description = "Full flake ref or git URL. The ref is appended to github:, gitlab: and sourcehut: refs and passed as ?ref= otherwise. Groups are space-separated.";
+    /* @option widget = "table-list"; label = "Extra repositories"; columns = [ "name" "url" "ref" "dir" "groups" ]; columnTypes = [ "str" "str" "str" "str" "str" ]; addLabel = "Add repository"; group = "Repositories"; description = "Full flake ref or git URL. The ref is appended to github:, gitlab: and sourcehut: refs and passed as ?ref= otherwise. The dir selects a subdirectory flake. Groups are space-separated."; */
     ci.jobs.extraRepositories = [ ];
 
     systemd.services.ojuny-ci-jobsets = lib.mkIf config.ci.hydra.enable {

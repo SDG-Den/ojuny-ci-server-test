@@ -27,18 +27,28 @@ let
       "ojuny-patches"
       "ojuny-test-flakes"
       "nix-cache-discovery"
+      "nix-builder-discovery"
       "nix-connect"
       "nix-cleaner"
       "nix-settings-gui"
+      "nix-web-gui"
       "ojuny-welcome"
+      "ojuny-login-splash"
+      "nom-cache-discovery"
       "nix-regedit"
       "nix-shell-gui"
       "simple-nix-update-gui"
       "ojuny-ci-server"
+      "ojuny-pentest-server"
+      "ojuny-console-desktop"
+      "ojuny-minimal-template"
+      "ojuny-minimal-installer"
     ];
     vmTests = [
       "nix-cache-discovery"
+      "nix-builder-discovery"
       "nix-connect"
+      "nom-cache-discovery"
       "ojuny-installer"
     ];
     isos = [ "ojuny-installer" ];
@@ -56,16 +66,21 @@ let
 
   repoFlake =
     repo:
-    if repo.ref == "" then
-      repo.url
-    else if
-      lib.hasPrefix "github:" repo.url
-      || lib.hasPrefix "gitlab:" repo.url
-      || lib.hasPrefix "sourcehut:" repo.url
-    then
-      "${repo.url}/${repo.ref}"
-    else
-      "${repo.url}?ref=${repo.ref}";
+    let
+      base =
+        if repo.ref == "" then
+          repo.url
+        else if
+          lib.hasPrefix "github:" repo.url
+          || lib.hasPrefix "gitlab:" repo.url
+          || lib.hasPrefix "sourcehut:" repo.url
+        then
+          "${repo.url}/${repo.ref}"
+        else
+          "${repo.url}?ref=${repo.ref}";
+      separator = if lib.hasInfix "?" base then "&" else "?";
+    in
+    if (repo.dir or "") == "" then base else "${base}${separator}dir=${repo.dir}";
 
   mkJobset =
     standard:
