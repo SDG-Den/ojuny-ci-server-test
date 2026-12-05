@@ -150,8 +150,9 @@ let
       test "${configuration.systemd.timers.nix-store-verify.timerConfig.OnCalendar}" = "daily"
       test "${if configuration.systemd.timers.nix-store-verify.timerConfig.Persistent or false then "1" else "0"}" = "0"
       case "${configuration.systemd.services.nix-store-verify.serviceConfig.ExecStart}" in
-        *"--verify --check-contents --repair"*) ;;
-        *) echo "verify unit is missing --verify --check-contents --repair" >&2; exit 1 ;;
+        *"--check-contents"*) echo "the daily verify must not hash the store" >&2; exit 1 ;;
+        *"--verify"*) ;;
+        *) echo "verify unit is missing --verify" >&2; exit 1 ;;
       esac
       test "${configuration.systemd.services.hydra-evaluator.unitConfig.OnFailure}" = "nix-store-heal.service"
       test "${configuration.systemd.services.hydra-queue-runner.unitConfig.OnFailure}" = "nix-store-heal.service"
