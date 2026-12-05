@@ -145,8 +145,10 @@ let
 
     store-heal = pkgs.runCommand "check-store-heal" { } ''
       test -n "${configuration.systemd.services.nix-store-heal.serviceConfig.ExecStart}"
-      test "${configuration.systemd.timers.nix-store-heal.timerConfig.OnUnitActiveSec}" = "10min"
+      test "${configuration.systemd.timers.nix-store-heal.timerConfig.OnCalendar}" = "*:0/10"
+      test "${if configuration.systemd.timers.nix-store-heal.timerConfig.Persistent or false then "1" else "0"}" = "0"
       test "${configuration.systemd.timers.nix-store-verify.timerConfig.OnCalendar}" = "daily"
+      test "${if configuration.systemd.timers.nix-store-verify.timerConfig.Persistent or false then "1" else "0"}" = "0"
       case "${configuration.systemd.services.nix-store-verify.serviceConfig.ExecStart}" in
         *"--verify --check-contents --repair"*) ;;
         *) echo "verify unit is missing --verify --check-contents --repair" >&2; exit 1 ;;
