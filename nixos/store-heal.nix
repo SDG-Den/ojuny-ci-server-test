@@ -91,10 +91,26 @@ let
       exec ${heal}/bin/nix-store-heal "''${1:--30min}" ${lib.escapeShellArg substituters}
     '';
   };
+
+  verify-now = pkgs.writeShellApplication {
+    name = "ojuny-store-verify";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      if [ "$(id -u)" -ne 0 ]; then
+        echo "run as root: sudo ojuny-store-verify" >&2
+        exit 1
+      fi
+
+      exec ${pkgs.nix}/bin/nix-store --verify --check-contents --repair --option substituters ${lib.escapeShellArg substituters}
+    '';
+  };
 in
 {
   config = lib.mkIf config.ci.hydra.enable {
-    environment.systemPackages = [ heal-now ];
+    environment.systemPackages = [
+      heal-now
+      verify-now
+    ];
 
     systemd.services.nix-store-heal = {
       description = "Repair corrupt Nix store paths named in CI failure logs";
@@ -119,10 +135,10 @@ in
     };
 
     systemd.services.nix-store-verify = {
-      description = "Verify and repair every Nix store path";
+      description = "Check the Nix store registration without hashing contents";
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${pkgs.nix}/bin/nix-store --verify --check-contents --repair --option substituters ${lib.escapeShellArg substituters}";
+        ExecStart = "${pkgs.nix}/bin/nix-store --verify";
         Nice = 19;
         IOSchedulingClass = "idle";
         PrivateTmp = true;
@@ -130,7 +146,7 @@ in
     };
 
     systemd.timers.nix-store-verify = {
-      description = "Daily full Nix store verification";
+      description = "Daily Nix store registration check";
       wantedBy = [ "timers.target" ];
       timerConfig = {
         OnCalendar = "daily";

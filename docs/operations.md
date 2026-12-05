@@ -60,17 +60,18 @@ older than 30 days by default. Change the schedule and arguments there.
 
 ## Store health
 
-Two units repair a corrupt Nix store:
+Automatic repair is targeted, so it never hashes or locks the whole store.
 
 - `nix-store-heal.service` scans the `hydra-evaluator` and
   `hydra-queue-runner` journals for `file is empty`, `is corrupted` and
   `unexpected end of file`, then runs `nix-store --repair-path` on each path
-  it finds. It runs every ten minutes, after boot, and when either Hydra unit
-  fails. A path that is not on a substituter is reported and left for Hydra to
-  rebuild.
-- `nix-store-verify.service` runs
-  `nix-store --verify --check-contents --repair` daily with a randomized
-  one-hour delay, at idle I/O priority.
+  it finds. It runs every ten minutes and when either Hydra unit fails. A path
+  that no substituter has is deleted when it is a derivation, so the next Hydra
+  evaluation recreates and rebuilds it. A corrupt output that is not a
+  derivation is reported.
+- `nix-store-verify.service` runs `nix-store --verify` daily. It checks the
+  registration and path presence only. It does not hash contents and does not
+  take the store lock for a long scan.
 
 Inspect them with:
 
@@ -82,14 +83,17 @@ $ journalctl -u nix-store-heal -u nix-store-verify
 Run a repair on demand:
 
 ```console
-$ sudo systemctl start nix-store-heal.service
 $ sudo ojuny-store-heal -2h
 ```
 
-`ojuny-store-heal` takes a journal window and runs the same logic. A path that
-no substituter has is deleted when it is a derivation, so the next Hydra
-evaluation recreates and rebuilds it. A corrupt output that is not a derivation
-is left in place and reported.
+A full content check still exists, but it is manual because it hashes every path
+and blocks the store:
+
+```console
+$ sudo ojuny-store-verify
+```
+
+Run it during maintenance, not during an activation.
 
 ## Logs
 
