@@ -1,11 +1,11 @@
 /* @menu
-   displayname = "Web settings";
+   displayname = "Web UI settings";
    icon = "web-browser-symbolic";
    order = 90;
    description = "Browser settings editor, listener and access";
 */
 
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   repoPath = config.ojuny.repoPath;
@@ -85,6 +85,12 @@ in
       default = false;
       description = "Always set the Secure flag on the session cookie. Use behind TLS.";
     };
+
+    theme = lib.mkOption {
+      type = lib.types.str;
+      default = "tokyo-night-storm";
+      description = "base16 scheme name from pkgs.base16-schemes, without the .yaml suffix. Stylix and the web GUI both use it.";
+    };
   };
 
   config = {
@@ -121,12 +127,19 @@ in
     /* @option widget = "switch"; label = "Secure cookie"; group = "Sessions"; description = "Use behind a TLS proxy."; */
     ci.webGui.secureCookie = false;
 
+    /* @option widget = "theme"; label = "Theme"; group = "Appearance"; description = "Base16 palette used by Stylix and the web GUI."; */
+    ci.webGui.theme = "tokyo-night-storm";
+
+    stylix.enable = true;
+    stylix.polarity = "dark";
+    stylix.autoEnable = false;
+    stylix.targets.console.enable = false;
+
     services.nix-web-gui = {
       enable = config.ci.webGui.enable;
       withOjunyWidgets = config.ci.webGui.withOjunyWidgets;
       listenAddress = config.ci.webGui.listenAddress;
       port = config.ci.webGui.port;
-      theme = "tokyo-night-storm";
       allowRemote = config.ci.webGui.allowRemote;
       allowedGroups = config.ci.webGui.allowedGroups;
       openFirewall = false;

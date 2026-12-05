@@ -156,6 +156,16 @@ let
       touch $out
     '';
 
+    theme = pkgs.runCommand "check-theme" { } ''
+      test "${configuration.ci.webGui.theme}" = "tokyo-night-storm"
+      test "${configuration.services.nix-web-gui.theme}" = "${configuration.ci.webGui.theme}"
+      case "${configuration.stylix.base16Scheme}" in
+        *"/themes/${configuration.ci.webGui.theme}.yaml") ;;
+        *) echo "stylix palette does not match the web theme" >&2; exit 1 ;;
+      esac
+      touch $out
+    '';
+
     deployment-apps = pkgs.runCommand "check-deployment-apps" { } ''
       test -x ${apps.prepare-repo.program}
       test -x ${apps.regenerate-hardware.program}
@@ -219,6 +229,7 @@ checks
     echo ${checks.qemu-guest} >/dev/null
     echo ${checks.hydra-db} >/dev/null
     echo ${checks.store-heal} >/dev/null
+    echo ${checks.theme} >/dev/null
     echo ${checks.deployment-apps} >/dev/null
     echo ${checks.hydra-jobs} >/dev/null
     echo ${checks.ojuny-cli} >/dev/null
