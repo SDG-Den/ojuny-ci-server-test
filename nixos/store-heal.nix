@@ -111,8 +111,9 @@ in
       description = "Scan CI failure logs for corrupt Nix store paths";
       wantedBy = [ "timers.target" ];
       timerConfig = {
-        OnBootSec = "10min";
-        OnUnitActiveSec = "10min";
+        OnCalendar = "*:0/10";
+        Persistent = false;
+        AccuracySec = "1min";
         Unit = "nix-store-heal.service";
       };
     };
@@ -133,8 +134,9 @@ in
       wantedBy = [ "timers.target" ];
       timerConfig = {
         OnCalendar = "daily";
-        Persistent = true;
+        Persistent = false;
         RandomizedDelaySec = "1h";
+        AccuracySec = "5min";
         Unit = "nix-store-verify.service";
       };
     };
