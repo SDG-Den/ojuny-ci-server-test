@@ -135,6 +135,14 @@ in
     stylix.autoEnable = false;
     stylix.targets.console.enable = false;
 
+    environment.etc."nix-settings-gui/integration.json".text = builtins.toJSON {
+      rebuild_command = "sudo ojuny rebuild";
+      environment_reload_command = "";
+      show_splash_on_reload = false;
+      splash_start_command = "";
+      splash_end_command = "";
+    };
+
     services.nix-web-gui = {
       enable = config.ci.webGui.enable;
       withOjunyWidgets = config.ci.webGui.withOjunyWidgets;
