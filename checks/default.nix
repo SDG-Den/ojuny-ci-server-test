@@ -159,15 +159,18 @@ let
       touch $out
     '';
 
-    theme = pkgs.runCommand "check-theme" { } ''
-      test "${configuration.ci.webGui.theme}" = "tokyo-night-storm"
-      test "${configuration.services.nix-web-gui.theme}" = "${configuration.ci.webGui.theme}"
-      case "${configuration.stylix.base16Scheme}" in
-        *"/themes/${configuration.ci.webGui.theme}.yaml") ;;
-        *) echo "stylix palette does not match the web theme" >&2; exit 1 ;;
-      esac
-      touch $out
-    '';
+    theme =
+      assert builtins.match ".*sudo ojuny rebuild.*" configuration.environment.etc."nix-settings-gui/integration.json".text != null;
+      assert builtins.match ".*ojuny-login-splash.*" configuration.environment.etc."nix-settings-gui/integration.json".text == null;
+      pkgs.runCommand "check-theme" { } ''
+        test "${configuration.ci.webGui.theme}" = "tokyo-night-storm"
+        test "${configuration.services.nix-web-gui.theme}" = "${configuration.ci.webGui.theme}"
+        case "${configuration.stylix.base16Scheme}" in
+          *"/base16/${configuration.ci.webGui.theme}.yaml") ;;
+          *) echo "stylix palette does not match the web theme" >&2; exit 1 ;;
+        esac
+        touch $out
+      '';
 
     deployment-apps = pkgs.runCommand "check-deployment-apps" { } ''
       test -x ${apps.prepare-repo.program}
