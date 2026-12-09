@@ -22,11 +22,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    nix-web-gui-terminald = {
-      url = "github:ojuny-project/nix-web-gui";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     ojuny-cli = {
       url = "github:ojuny-project/ojuny-cli";
       inputs.nixpkgs.follows = "nixpkgs";
