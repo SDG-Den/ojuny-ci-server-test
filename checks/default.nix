@@ -124,6 +124,18 @@ let
       touch $out
     '';
 
+    web-gui-terminald =
+      assert builtins.elem "nix-web-gui-terminald.service"
+        configuration.systemd.services.nix-web-gui.wants;
+      assert builtins.elem "nix-web-gui-terminald.service"
+        configuration.systemd.services.nix-web-gui.after;
+      pkgs.runCommand "check-web-gui-terminald" { } ''
+        test "${if configuration.services.nix-web-gui.terminald.enable then "1" else "0"}" = "1"
+        test -n "${configuration.systemd.services.nix-web-gui-terminald.serviceConfig.ExecStart}"
+        grep -Fq -- "--terminald-socket ${configuration.services.nix-web-gui.terminald.socket}" ${pkgs.writeText "web-gui-exec" configuration.systemd.services.nix-web-gui.serviceConfig.ExecStart}
+        touch $out
+      '';
+
     nix-connect = pkgs.runCommand "check-nix-connect" { } ''
       test "${if configuration.ci.nixConnect.enable then "1" else "0"}" = "1"
       test "${configuration.services.nix-connect.initialAccount}" = "${configuration.ci.adminUser}"
@@ -146,9 +158,13 @@ let
     store-heal = pkgs.runCommand "check-store-heal" { } ''
       test -n "${configuration.systemd.services.nix-store-heal.serviceConfig.ExecStart}"
       test "${configuration.systemd.timers.nix-store-heal.timerConfig.OnCalendar}" = "*:0/10"
-      test "${if configuration.systemd.timers.nix-store-heal.timerConfig.Persistent or false then "1" else "0"}" = "0"
+      test "${
+        if configuration.systemd.timers.nix-store-heal.timerConfig.Persistent or false then "1" else "0"
+      }" = "0"
       test "${configuration.systemd.timers.nix-store-verify.timerConfig.OnCalendar}" = "daily"
-      test "${if configuration.systemd.timers.nix-store-verify.timerConfig.Persistent or false then "1" else "0"}" = "0"
+      test "${
+        if configuration.systemd.timers.nix-store-verify.timerConfig.Persistent or false then "1" else "0"
+      }" = "0"
       case "${configuration.systemd.services.nix-store-verify.serviceConfig.ExecStart}" in
         *"--check-contents"*) echo "the daily verify must not hash the store" >&2; exit 1 ;;
         *"--verify"*) ;;
@@ -160,8 +176,12 @@ let
     '';
 
     theme =
-      assert builtins.match ".*sudo ojuny rebuild.*" configuration.environment.etc."nix-settings-gui/integration.json".text != null;
-      assert builtins.match ".*ojuny-login-splash.*" configuration.environment.etc."nix-settings-gui/integration.json".text == null;
+      assert
+        builtins.match ".*sudo ojuny rebuild.*"
+          configuration.environment.etc."nix-settings-gui/integration.json".text != null;
+      assert
+        builtins.match ".*ojuny-login-splash.*"
+          configuration.environment.etc."nix-settings-gui/integration.json".text == null;
       pkgs.runCommand "check-theme" { } ''
         test "${configuration.ci.webGui.theme}" = "tokyo-night-storm"
         test "${configuration.services.nix-web-gui.theme}" = "${configuration.ci.webGui.theme}"

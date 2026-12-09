@@ -1,7 +1,7 @@
 { self, inputs, ... }:
 
 {
-  flake.modules.nixos.host-imports = { config, ... }: {
+  flake.modules.nixos.host-imports = { config, pkgs, ... }: {
     imports = [
       self.modules.nixos.system-configuration
       self.modules.nixos.users
@@ -27,5 +27,8 @@
     ];
 
     stylix.base16Scheme = "${inputs.stylix.inputs.tinted-schemes}/base16/${config.ci.webGui.theme}.yaml";
+
+    services.nix-web-gui.terminald.package =
+      inputs.nix-web-gui-terminald.packages.${pkgs.stdenv.hostPlatform.system}.terminald;
   };
 }
