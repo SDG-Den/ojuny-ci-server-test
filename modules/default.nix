@@ -27,8 +27,5 @@
     ];
 
     stylix.base16Scheme = "${inputs.stylix.inputs.tinted-schemes}/base16/${config.ci.webGui.theme}.yaml";
-
-    services.nix-web-gui.terminald.package =
-      inputs.nix-web-gui-terminald.packages.${pkgs.stdenv.hostPlatform.system}.terminald;
   };
 }
