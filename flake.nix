@@ -24,7 +24,6 @@
 
     ojuny-cli = {
       url = "github:ojuny-project/ojuny-cli";
-      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     stylix = {
