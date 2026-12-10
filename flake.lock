@@ -660,11 +660,11 @@
         "terminald-source": "terminald-source"
       },
       "locked": {
-        "lastModified": 1796836559,
-        "narHash": "sha256-xhbiHH4Ruc784kAynfWbLyXbHpltRgSqaF3JllBekA4=",
+        "lastModified": 1796908433,
+        "narHash": "sha256-8lOYvOxZb2pI3pEjJS4KckwSptkEctd1aETmXlKxgrE=",
         "owner": "ojuny-project",
         "repo": "nix-web-gui",
-        "rev": "677cad9d222d43437a6908c8171a822f30e97def",
+        "rev": "6e26c4f87565ee21a45ee4608e942f53b2e71e62",
         "type": "github"
       },
       "original": {
