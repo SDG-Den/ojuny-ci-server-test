@@ -49,7 +49,7 @@ let
       SELECT
         (SELECT count(*) FROM cancelled) AS cancelled_builds,
         (SELECT count(*) FROM forced) AS forced_jobsets;
-      SQL
+SQL
     '';
   };
 
@@ -77,7 +77,7 @@ let
         SET triggerTime = extract(epoch FROM now())::bigint,
             forceEval = true
         WHERE project = 'ojuny' AND name = :'jobset';
-        SQL
+SQL
       done
     '';
   };
@@ -100,7 +100,7 @@ let
           AND b.timestamp < extract(epoch FROM now())::bigint - (:'queued_hours'::bigint * 3600)
           AND m.eval < (SELECT max(id) FROM JobsetEvals WHERE jobset_id = b.jobset_id)
         ORDER BY b.timestamp, b.id;
-        SQL
+SQL
       )
 
       if [ -n "$stale" ]; then

@@ -211,24 +211,45 @@ let
       touch $out
     '';
 
-    queue-reaper = pkgs.runCommand "check-queue-reaper" { } ''
-      test -n "${configuration.systemd.services.ojuny-hydra-queue-reaper.serviceConfig.ExecStart}"
-      test "${configuration.systemd.timers.ojuny-hydra-queue-reaper.timerConfig.OnCalendar}" = "hourly"
-      test "${
-        if builtins.elem "timers.target" configuration.systemd.timers.ojuny-hydra-queue-reaper.wantedBy then
-          "1"
-        else
-          "0"
-      }" = "1"
-      ${pkgs.gnugrep}/bin/grep -Fq -- "finished = 0" ${root}/nixos/hydra-queue.nix
-      ${pkgs.gnugrep}/bin/grep -Fq -- "isCurrent = 0" ${root}/nixos/hydra-queue.nix
-      ${pkgs.gnugrep}/bin/grep -Fq -- "buildStatus = 4" ${root}/nixos/hydra-queue.nix
-      ${pkgs.gnugrep}/bin/grep -Fq -- "forceEval = true" ${root}/nixos/hydra-queue.nix
-      ${pkgs.gnugrep}/bin/grep -Fq -- "* 3600" ${root}/nixos/hydra-queue.nix
-      ${pkgs.gnugrep}/bin/grep -Fq -- "ojuny-hydra-queue-health" ${root}/nixos/hydra-queue.nix
-      ${pkgs.gnugrep}/bin/grep -Fq -- "stale queued builds" ${root}/nixos/hydra-queue.nix
-      touch $out
-    '';
+    queue-reaper =
+      let
+        scripts = builtins.filter (
+          package:
+          builtins.elem package.name [
+            "ojuny-hydra-queue-reaper"
+            "ojuny-hydra-force-eval"
+            "ojuny-hydra-queue-health"
+          ]
+        ) configuration.environment.systemPackages;
+        forceEval = builtins.head (
+          builtins.filter (package: package.name == "ojuny-hydra-force-eval") scripts
+        );
+      in
+      pkgs.runCommand "check-queue-reaper" { } ''
+        test -n "${configuration.systemd.services.ojuny-hydra-queue-reaper.serviceConfig.ExecStart}"
+        test "${configuration.systemd.timers.ojuny-hydra-queue-reaper.timerConfig.OnCalendar}" = "hourly"
+        test "${
+          if builtins.elem "timers.target" configuration.systemd.timers.ojuny-hydra-queue-reaper.wantedBy then
+            "1"
+          else
+            "0"
+        }" = "1"
+        echo ${builtins.concatStringsSep " " scripts} >/dev/null
+        force_eval_status=0
+        ${forceEval}/bin/ojuny-hydra-force-eval >usage.txt 2>&1 || force_eval_status=$?
+        if [ "$force_eval_status" -ne 1 ]; then
+          echo "force-eval without a jobset must exit 1, got $force_eval_status" >&2
+          exit 1
+        fi
+        ${pkgs.gnugrep}/bin/grep -Fq -- "usage: ojuny-hydra-force-eval" usage.txt
+        ${pkgs.gnugrep}/bin/grep -Fq -- "finished = 0" ${root}/nixos/hydra-queue.nix
+        ${pkgs.gnugrep}/bin/grep -Fq -- "isCurrent = 0" ${root}/nixos/hydra-queue.nix
+        ${pkgs.gnugrep}/bin/grep -Fq -- "buildStatus = 4" ${root}/nixos/hydra-queue.nix
+        ${pkgs.gnugrep}/bin/grep -Fq -- "forceEval = true" ${root}/nixos/hydra-queue.nix
+        ${pkgs.gnugrep}/bin/grep -Fq -- "* 3600" ${root}/nixos/hydra-queue.nix
+        ${pkgs.gnugrep}/bin/grep -Fq -- "stale queued builds" ${root}/nixos/hydra-queue.nix
+        touch $out
+      '';
 
     aarch64-builder =
       if pkgs.stdenv.hostPlatform.isx86_64 then
