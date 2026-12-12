@@ -21,9 +21,10 @@ $ nix build .#nixosConfigurations.ci.config.system.build.toplevel
 11. Confirm a network filesystem on `/nix` is rejected.
 12. Build the Proxmox image and boot it.
 13. Build `nixosConfigurations.ci-aarch64`.
-14. Log in as the Hydra administrator.
-15. Back up and restore the Hydra database.
-16. Test a remote Hydra builder host.
-17. Enable the ISO, acceptance and reproducibility groups one at a time.
+14. Confirm the aarch64 builder is online before enabling aarch64 target jobs.
+15. Log in as the Hydra administrator.
+16. Back up and restore the Hydra database.
+17. Test a remote Hydra builder host.
+18. Enable the ISO, acceptance and reproducibility targets one at a time.
 
 Record the results in the release notes and the server README.

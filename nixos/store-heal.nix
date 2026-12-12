@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   substituters = lib.concatStringsSep " " (
@@ -10,13 +15,14 @@ let
     runtimeInputs = [
       pkgs.nix
       pkgs.systemd
+      pkgs.findutils
       pkgs.gnugrep
       pkgs.coreutils
     ];
     text = ''
       set -euo pipefail
 
-      window="''${1:--30min}"
+      window="''${1:--24h}"
       substituters="''${2:-}"
 
       case "$window" in
@@ -31,7 +37,7 @@ let
 
       units=(hydra-evaluator hydra-queue-runner)
 
-      mapfile -t paths < <(
+      mapfile -t journal_paths < <(
         for unit in "''${units[@]}"; do
           journalctl -u "$unit" --since "$window" --no-pager 2>/dev/null || true
         done \
@@ -40,15 +46,47 @@ let
           | sort -u
       )
 
+      mapfile -t empty_drvs < <(find /nix/store -maxdepth 1 -name '*.drv' -size 0)
+
+      paths=()
+      for path in "''${journal_paths[@]}" "''${empty_drvs[@]}"; do
+        if [ -n "$path" ]; then
+          paths+=("$path")
+        fi
+      done
+
       if [ "''${#paths[@]}" -eq 0 ]; then
-        echo "no corrupt store paths in the last ''${window}"
+        echo "no corrupt store paths in the last ''${window#-}"
         exit 0
       fi
+
+      mapfile -t paths < <(printf '%s\n' "''${paths[@]}" | sort -u)
+
+      clean_roots() {
+        local root
+        local target
+        local wanted
+        for root in /nix/var/nix/gcroots/hydra/*; do
+          [ -L "$root" ] || continue
+          target=$(readlink -f "$root" 2>/dev/null || true)
+          for wanted in "$@"; do
+            if [ "$target" = "$wanted" ]; then
+              echo "removing stale Hydra gc root $root -> $wanted" >&2
+              rm -f "$root"
+            fi
+          done
+        done
+      }
 
       status=0
       deleted=0
 
       for path in "''${paths[@]}"; do
+        if [ ! -e "$path" ] && [ ! -L "$path" ]; then
+          echo "$path is already gone"
+          continue
+        fi
+
         echo "repairing $path"
 
         if "''${repair[@]}" "$path"; then
@@ -57,17 +95,33 @@ let
 
         echo "no substituter has $path" >&2
 
-        case "$path" in
-          *.drv) delete=(--ignore-liveness) ;;
-          *) delete=() ;;
-        esac
+        delete_paths=()
+        if [ "''${path##*.}" = "drv" ]; then
+          while IFS= read -r referrer; do
+            [ -n "$referrer" ] || continue
+            case "$referrer" in
+              *.drv) delete_paths+=("$referrer") ;;
+            esac
+          done < <(nix-store --query --referrers "$path" 2>/dev/null || true)
+          delete_paths+=("$path")
+          clean_roots "''${delete_paths[@]}"
+          delete=(--ignore-liveness)
+        else
+          delete_paths=("$path")
+          clean_roots "''${delete_paths[@]}"
+          delete=()
+        fi
 
-        if nix-store --delete "''${delete[@]}" "$path"; then
-          echo "deleted $path; Hydra will rebuild it on the next evaluation"
+        if nix-store --delete "''${delete[@]}" "''${delete_paths[@]}"; then
+          echo "deleted ''${delete_paths[*]}; Hydra will rebuild them on the next evaluation"
           deleted=1
         else
-          echo "cannot delete $path; leaving it for an operator" >&2
-          status=1
+          echo "cannot delete $path; it is still alive" >&2
+          echo "roots:" >&2
+          timeout 30 nix-store --query --roots "$path" >&2 || true
+          echo "referrers:" >&2
+          nix-store --query --referrers "$path" >&2 || true
+          status=2
         fi
       done
 
@@ -88,7 +142,7 @@ let
         exit 1
       fi
 
-      exec ${heal}/bin/nix-store-heal "''${1:--30min}" ${lib.escapeShellArg substituters}
+      exec ${heal}/bin/nix-store-heal "''${1:--24h}" ${lib.escapeShellArg substituters}
     '';
   };
 
@@ -116,7 +170,7 @@ in
       description = "Repair corrupt Nix store paths named in CI failure logs";
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = "${heal}/bin/nix-store-heal -30min ${lib.escapeShellArg substituters}";
+        ExecStart = "${heal}/bin/nix-store-heal -24h ${lib.escapeShellArg substituters}";
         Nice = 10;
         IOSchedulingClass = "idle";
         PrivateTmp = true;

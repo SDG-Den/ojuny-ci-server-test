@@ -2,7 +2,6 @@
   pkgs,
   configuration,
   jobsetsJson,
-  hydraJobs,
   apps,
   root,
   self,
@@ -36,6 +35,8 @@ let
     name: builtins.isAttrs configuration.ci.jobs.${name} && (configuration.ci.jobs.${name} ? enable)
   ) (builtins.attrNames configuration.ci.jobs);
 
+  builder = self.nixosConfigurations.ci-aarch64-builder.config;
+
   checks = {
     settings-eval = pkgs.runCommand "check-settings" { } ''
       test -n "${configuration.ci.git.username}"
@@ -50,7 +51,9 @@ let
           nativeBuildInputs = [ pkgs.python3 ];
         }
         ''
-          python3 ${./jobsets_schema.py} ${jobsetsJson} ${pkgs.writeText "groups.json" (builtins.toJSON groupNames)}
+          python3 ${./jobsets_schema.py} ${jobsetsJson} ${pkgs.writeText "groups.json" (builtins.toJSON groupNames)} "${
+            if configuration.ci.jobs.useCiTargets then "1" else "0"
+          }"
           touch $out
         '';
 
@@ -157,10 +160,23 @@ let
 
     store-heal = pkgs.runCommand "check-store-heal" { } ''
       test -n "${configuration.systemd.services.nix-store-heal.serviceConfig.ExecStart}"
+      case "${configuration.systemd.services.nix-store-heal.serviceConfig.ExecStart}" in
+        *"-24h"*) ;;
+        *) echo "store heal must default to a 24 hour journal window" >&2; exit 1 ;;
+      esac
       test "${configuration.systemd.timers.nix-store-heal.timerConfig.OnCalendar}" = "*:0/10"
+      test "${
+        if builtins.elem "timers.target" configuration.systemd.timers.nix-store-heal.wantedBy then
+          "1"
+        else
+          "0"
+      }" = "1"
       test "${
         if configuration.systemd.timers.nix-store-heal.timerConfig.Persistent or false then "1" else "0"
       }" = "0"
+      ${pkgs.gnugrep}/bin/grep -Fq -- "find /nix/store -maxdepth 1 -name '*.drv' -size 0" ${root}/nixos/store-heal.nix
+      ${pkgs.gnugrep}/bin/grep -Fq -- "nix-store --query --roots" ${root}/nixos/store-heal.nix
+      ${pkgs.gnugrep}/bin/grep -Fq -- "status=2" ${root}/nixos/store-heal.nix
       test "${configuration.systemd.timers.nix-store-verify.timerConfig.OnCalendar}" = "daily"
       test "${
         if configuration.systemd.timers.nix-store-verify.timerConfig.Persistent or false then "1" else "0"
@@ -174,6 +190,106 @@ let
       test "${configuration.systemd.services.hydra-queue-runner.unitConfig.OnFailure}" = "nix-store-heal.service"
       touch $out
     '';
+
+    evaluator-memory = pkgs.runCommand "check-evaluator-memory" { } ''
+      test "${configuration.systemd.services.ojuny-hydra-evaluator-memory.serviceConfig.Type}" = "oneshot"
+      test "${toString configuration.systemd.services.ojuny-hydra-evaluator-memory.serviceConfig.RemainAfterExit}" = "1"
+      test "${builtins.concatStringsSep " " configuration.systemd.services.ojuny-hydra-evaluator-memory.before}" = "hydra-evaluator.service"
+      test "${configuration.systemd.services.ojuny-hydra-evaluator-memory.environment.OUTPUT_EVALUATOR_TOML}" = "/run/ojuny-ci/evaluator.toml"
+      test "${configuration.systemd.services.ojuny-hydra-evaluator-memory.environment.OUTPUT_HYDRA_CONF}" = "/run/ojuny-ci/hydra.conf"
+      test "${configuration.systemd.services.hydra-evaluator.environment.HYDRA_CONFIG}" = "/run/ojuny-ci/hydra.conf"
+      case "${configuration.systemd.services.hydra-evaluator.serviceConfig.ExecStart}" in
+        *"/run/ojuny-ci/evaluator.toml"*) ;;
+        *) echo "hydra-evaluator must read /run/ojuny-ci/evaluator.toml" >&2; exit 1 ;;
+      esac
+      case "${configuration.systemd.services.hydra-evaluator.serviceConfig.ExecStopPost}" in
+        *"/run/ojuny-ci/evaluator.toml"*) ;;
+        *) echo "hydra-evaluator ExecStopPost must read /run/ojuny-ci/evaluator.toml" >&2; exit 1 ;;
+      esac
+      test -n "${configuration.systemd.services.ojuny-hydra-evaluator-memory.serviceConfig.ExecStart}"
+      touch $out
+    '';
+
+    queue-reaper = pkgs.runCommand "check-queue-reaper" { } ''
+      test -n "${configuration.systemd.services.ojuny-hydra-queue-reaper.serviceConfig.ExecStart}"
+      test "${configuration.systemd.timers.ojuny-hydra-queue-reaper.timerConfig.OnCalendar}" = "hourly"
+      test "${
+        if builtins.elem "timers.target" configuration.systemd.timers.ojuny-hydra-queue-reaper.wantedBy then
+          "1"
+        else
+          "0"
+      }" = "1"
+      ${pkgs.gnugrep}/bin/grep -Fq -- "finished = 0" ${root}/nixos/hydra-queue.nix
+      ${pkgs.gnugrep}/bin/grep -Fq -- "isCurrent = 0" ${root}/nixos/hydra-queue.nix
+      ${pkgs.gnugrep}/bin/grep -Fq -- "buildStatus = 4" ${root}/nixos/hydra-queue.nix
+      ${pkgs.gnugrep}/bin/grep -Fq -- "forceEval = true" ${root}/nixos/hydra-queue.nix
+      ${pkgs.gnugrep}/bin/grep -Fq -- "* 3600" ${root}/nixos/hydra-queue.nix
+      ${pkgs.gnugrep}/bin/grep -Fq -- "ojuny-hydra-queue-health" ${root}/nixos/hydra-queue.nix
+      ${pkgs.gnugrep}/bin/grep -Fq -- "stale queued builds" ${root}/nixos/hydra-queue.nix
+      touch $out
+    '';
+
+    aarch64-builder =
+      if pkgs.stdenv.hostPlatform.isx86_64 then
+        pkgs.runCommand "check-aarch64-builder" { } ''
+          test "${builder.nixpkgs.hostPlatform.system}" = "aarch64-linux"
+          test "${if builder.services.hydra-builder.enable then "1" else "0"}" = "1"
+          test "${builtins.concatStringsSep " " builder.services.hydra-builder.settings.systems}" = "aarch64-linux"
+          test "${builtins.concatStringsSep " " builder.services.hydra-builder.settings.supportedFeatures}" = ""
+          test "${
+            if builtins.elem "kvm" builder.services.hydra-builder.settings.supportedFeatures then "1" else "0"
+          }" = "0"
+          test "${builder.services.hydra-builder.queueRunnerAddr}" = "http://10.0.2.2:50051"
+          test "${builder.virtualisation.host.pkgs.stdenv.hostPlatform.system}" = "x86_64-linux"
+          test "${
+            if builder.virtualisation.writableStoreUseTmpfs then "1" else "0"
+          }" = "0"
+          test -n "${builtins.unsafeDiscardStringContext builder.system.build.vm.drvPath}"
+          test "${configuration.services.hydra.queueRunner.grpc.address}" = "127.0.0.1"
+          test "${configuration.services.hydra-builder.queueRunnerAddr}" = "http://127.0.0.1:50051"
+          test "${builtins.concatStringsSep " " configuration.boot.binfmt.emulatedSystems}" = "aarch64-linux"
+          test "${
+            if builtins.hasAttr "aarch64-linux" configuration.boot.binfmt.registrations then "1" else "0"
+          }" = "1"
+          test "${
+            if builtins.elem "aarch64-linux" configuration.nix.settings.extra-platforms then "1" else "0"
+          }" = "1"
+          test "${
+            if builtins.elem "multi-user.target" configuration.systemd.services.ci-aarch64-builder.wantedBy then
+              "1"
+            else
+              "0"
+          }" = "1"
+          test "${builtins.concatStringsSep " " configuration.systemd.services.ci-aarch64-builder.wants}" = "network-online.target"
+          case " ${
+            builtins.concatStringsSep " " configuration.systemd.services.ci-aarch64-builder.after
+          } " in
+            *" network-online.target "*" hydra-queue-runner.service "*) ;;
+            *) echo "the aarch64 builder unit must start after the network and the queue runner" >&2; exit 1 ;;
+          esac
+          test "${configuration.systemd.services.ci-aarch64-builder.serviceConfig.User}" = "ci-aarch64-builder"
+          test "${configuration.systemd.services.ci-aarch64-builder.serviceConfig.Group}" = "ci-aarch64-builder"
+          test "${configuration.systemd.services.ci-aarch64-builder.serviceConfig.StateDirectory}" = "ci-aarch64-builder"
+          test "${configuration.systemd.services.ci-aarch64-builder.serviceConfig.StateDirectoryMode}" = "0750"
+          test "${configuration.systemd.services.ci-aarch64-builder.serviceConfig.Restart}" = "always"
+          test "${
+            builtins.concatStringsSep " " configuration.systemd.services.ci-aarch64-builder.serviceConfig.Environment
+          }" = "NIX_DISK_IMAGE=/var/lib/ci-aarch64-builder/nixos.qcow2"
+          test "${configuration.systemd.services.ci-aarch64-builder.serviceConfig.CPUQuota}" = "400%"
+          test "${configuration.systemd.services.ci-aarch64-builder.serviceConfig.MemoryMax}" = "9216M"
+          test "${toString configuration.systemd.services.ci-aarch64-builder.serviceConfig.Nice}" = "10"
+          case "${
+            builtins.unsafeDiscardStringContext configuration.systemd.services.ci-aarch64-builder.serviceConfig.ExecStart
+          }" in
+            *"/bin/run-ci-aarch64-builder-vm") ;;
+            *) echo "the aarch64 builder systemd unit does not run the generated VM" >&2; exit 1 ;;
+          esac
+          touch $out
+        ''
+      else
+        pkgs.runCommand "check-aarch64-builder-unavailable" { } ''
+          touch $out
+        '';
 
     theme =
       assert
@@ -195,12 +311,6 @@ let
     deployment-apps = pkgs.runCommand "check-deployment-apps" { } ''
       test -x ${apps.prepare-repo.program}
       test -x ${apps.regenerate-hardware.program}
-      touch $out
-    '';
-
-    hydra-jobs = pkgs.runCommand "check-hydra-jobs" { } ''
-      test "${builtins.concatStringsSep "," (builtins.attrNames hydraJobs)}" = "x86_64-linux"
-      test "${if hydraJobs.x86_64-linux ? full then "1" else "0"}" = "1"
       touch $out
     '';
 
@@ -230,17 +340,6 @@ let
   };
 in
 checks
-// import ../tests/light-nix/checks.nix {
-  inherit
-    pkgs
-    configuration
-    self
-    nixpkgs
-    inputs
-    hydraJobs
-    root
-    ;
-}
 // {
   default = pkgs.runCommand "check-default" { } ''
     echo ${checks.settings-eval} >/dev/null
@@ -255,9 +354,10 @@ checks
     echo ${checks.qemu-guest} >/dev/null
     echo ${checks.hydra-db} >/dev/null
     echo ${checks.store-heal} >/dev/null
+    echo ${checks.evaluator-memory} >/dev/null
+    echo ${checks.aarch64-builder} >/dev/null
     echo ${checks.theme} >/dev/null
     echo ${checks.deployment-apps} >/dev/null
-    echo ${checks.hydra-jobs} >/dev/null
     echo ${checks.ojuny-cli} >/dev/null
     echo ${checks.web-settings-hidden} >/dev/null
     touch $out

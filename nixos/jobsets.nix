@@ -1,9 +1,8 @@
-/*
-  @menu
-  displayname = "Jobs";
-  icon = "view-list-symbolic";
-  order = 70;
-  description = "Declarative CI job groups";
+/* @menu
+   displayname = "Jobs";
+   icon = "view-list-symbolic";
+   order = 70;
+   description = "Declarative CI targets";
 */
 
 {
@@ -26,26 +25,41 @@ let
 in
 {
   options.ci.jobs = {
+    build = {
+      enable = pkgs.lib.mkEnableOption "the build target";
+    };
     checks = {
-      enable = pkgs.lib.mkEnableOption "the checks job group";
+      enable = pkgs.lib.mkEnableOption "the checks target";
     };
     vmTests = {
-      enable = pkgs.lib.mkEnableOption "the VM test job group";
+      enable = pkgs.lib.mkEnableOption "the VM test target";
     };
     isos = {
-      enable = pkgs.lib.mkEnableOption "the ISO build job group";
+      enable = pkgs.lib.mkEnableOption "the ISO build target";
     };
     persistentImage = {
-      enable = pkgs.lib.mkEnableOption "the persistent image job group";
+      enable = pkgs.lib.mkEnableOption "the persistent image target";
     };
     reproducibility = {
-      enable = pkgs.lib.mkEnableOption "the reproducibility job group";
+      enable = pkgs.lib.mkEnableOption "the reproducibility target";
     };
     acceptance = {
-      enable = pkgs.lib.mkEnableOption "the acceptance job group";
+      enable = pkgs.lib.mkEnableOption "the acceptance target";
     };
     installReport = {
-      enable = pkgs.lib.mkEnableOption "the install report job group";
+      enable = pkgs.lib.mkEnableOption "the install report target";
+    };
+
+    useCiTargets = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Point each target jobset at the ci/<target> flake in the repository. Turn off only for a repository that has not been migrated to the ci/ layout.";
+    };
+
+    disabledRepositories = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ "ojuny-pentest-server" ];
+      description = "Repository names filtered out of every target. The standard list keeps the entry, so it returns when the repository has a flake.";
     };
 
     extraRepositories = lib.mkOption {
@@ -88,28 +102,37 @@ in
   };
 
   config = {
-    # @option widget = "switch"; label = "Checks"; group = "Job groups";
+    /* @option widget = "switch"; label = "Build"; group = "Targets"; description = "The aggregate of every package and system toplevel."; */
+    ci.jobs.build.enable = true;
+
+    /* @option widget = "switch"; label = "Checks"; group = "Targets"; */
     ci.jobs.checks.enable = true;
 
-    # @option widget = "switch"; label = "VM tests"; group = "Job groups";
+    /* @option widget = "switch"; label = "VM tests"; group = "Targets"; */
     ci.jobs.vmTests.enable = true;
 
-    # @option widget = "switch"; label = "ISO builds"; group = "Job groups"; description = "Disk-heavy. Enable only when there is enough space.";
-    ci.jobs.isos.enable = true;
+    /* @option widget = "switch"; label = "ISO builds"; group = "Targets"; description = "Disk-heavy. Enable only when there is enough space."; */
+    ci.jobs.isos.enable = false;
 
-    # @option widget = "switch"; label = "Persistent image"; group = "Job groups";
+    /* @option widget = "switch"; label = "Persistent image"; group = "Targets"; */
     ci.jobs.persistentImage.enable = false;
 
-    # @option widget = "switch"; label = "Reproducibility"; group = "Job groups";
-    ci.jobs.reproducibility.enable = true;
+    /* @option widget = "switch"; label = "Reproducibility"; group = "Targets"; */
+    ci.jobs.reproducibility.enable = false;
 
-    # @option widget = "switch"; label = "Acceptance"; group = "Job groups"; description = "Requires KVM.";
-    ci.jobs.acceptance.enable = true;
+    /* @option widget = "switch"; label = "Acceptance"; group = "Targets"; description = "Requires KVM."; */
+    ci.jobs.acceptance.enable = false;
 
-    # @option widget = "switch"; label = "Install report"; group = "Job groups";
+    /* @option widget = "switch"; label = "Install report"; group = "Targets"; */
     ci.jobs.installReport.enable = true;
 
-    /* @option widget = "table-list"; label = "Extra repositories"; columns = [ "name" "url" "ref" "dir" "groups" ]; columnTypes = [ "str" "str" "str" "str" "str" ]; addLabel = "Add repository"; group = "Repositories"; description = "Full flake ref or git URL. The ref is appended to github:, gitlab: and sourcehut: refs and passed as ?ref= otherwise. The dir selects a subdirectory flake. Groups are space-separated."; */
+    /* @option widget = "switch"; label = "Use ci target directories"; group = "Targets"; description = "Point standard and extra jobsets at ?dir=ci/<target>. Leave off until the repositories have been migrated."; */
+    ci.jobs.useCiTargets = false;
+
+    /* @option widget = "table-list"; label = "Disabled repositories"; columns = [ "name" ]; columnTypes = [ "str" ]; addLabel = "Disable repository"; group = "Repositories"; description = "Repository names filtered out of every target. The standard list keeps the entry, so it returns when the repository has a flake."; */
+    ci.jobs.disabledRepositories = [ "ojuny-pentest-server" ];
+
+    /* @option widget = "table-list"; label = "Extra repositories"; columns = [ "name" "url" "ref" "dir" "groups" ]; columnTypes = [ "str" "str" "str" "str" "str" ]; addLabel = "Add repository"; group = "Repositories"; description = "Full flake ref or git URL. The ref is appended to github:, gitlab: and sourcehut: refs and passed as ?ref= otherwise. The dir selects a subdirectory flake. Groups are space-separated targets."; */
     ci.jobs.extraRepositories = [ ];
 
     systemd.services.ojuny-ci-jobsets = lib.mkIf config.ci.hydra.enable {

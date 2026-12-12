@@ -82,7 +82,7 @@ the installer.
 - [docs/pre-deployment.md](docs/pre-deployment.md): the checklist before the first deployment
 - [docs/setup.md](docs/setup.md): local setup, nix-connect and Proxmox
 - [docs/settings.md](docs/settings.md): the workstation settings workflow
-- [docs/jobs.md](docs/jobs.md): job groups, repo overrides and the jobset
+- [docs/jobs.md](docs/jobs.md): job targets, repo overrides and the jobset
 - [docs/cache.md](docs/cache.md): cache URL, discovery and trust
 - [docs/storage.md](docs/storage.md): local, GlusterFS, NFS and SMB
 - [docs/operations.md](docs/operations.md): upgrades, backups and restore

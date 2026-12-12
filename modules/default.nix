@@ -15,6 +15,7 @@
       ../nixos/storage-backend.nix
       ../nixos/cache.nix
       ../nixos/hydra.nix
+      ../nixos/hydra-queue.nix
       ../nixos/builder.nix
       ../nixos/jobsets.nix
       ../nixos/nix-connect.nix

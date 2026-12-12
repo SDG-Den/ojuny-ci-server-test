@@ -1,0 +1,51 @@
+{ inputs, ... }:
+
+let
+  hostPkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+in
+{
+  flake.modules.nixos.aarch64-builder =
+    { modulesPath, ... }:
+    {
+      imports = [ (modulesPath + "/virtualisation/qemu-vm.nix") ];
+
+      system.stateVersion = "26.11";
+      networking.hostName = "ci-aarch64-builder";
+
+      services.hydra-builder = {
+        enable = true;
+        queueRunnerAddr = "http://10.0.2.2:50051";
+        settings = {
+          systems = [ "aarch64-linux" ];
+          # The guest runs under TCG and has no KVM, so it advertises no kvm feature.
+          supportedFeatures = [ ];
+          maxJobs = 2;
+          buildCores = 0;
+        };
+      };
+
+      virtualisation = {
+        host.pkgs = hostPkgs;
+        qemu.package = hostPkgs.qemu;
+        qemu.forceAccel = false;
+        memorySize = 8192;
+        cores = 4;
+        diskSize = 51200;
+        graphics = false;
+        writableStoreUseTmpfs = false;
+      };
+
+      nix.settings = {
+        experimental-features = [
+          "nix-command"
+          "flakes"
+        ];
+      };
+
+      nix.gc = {
+        automatic = true;
+        dates = "daily";
+        options = "--delete-older-than 7d";
+      };
+    };
+}

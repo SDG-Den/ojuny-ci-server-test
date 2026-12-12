@@ -113,7 +113,7 @@
 
     services.hydra-builder = {
       enable = config.ci.hydra.enable && config.ci.builder.enable;
-      queueRunnerAddr = "http://[::1]:${toString config.services.hydra.queueRunner.grpc.port}";
+      queueRunnerAddr = "http://127.0.0.1:${toString config.services.hydra.queueRunner.grpc.port}";
 
       settings = {
         buildCores = config.ci.builder.buildCores;

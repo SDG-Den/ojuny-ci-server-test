@@ -6,7 +6,6 @@
   self,
   nixpkgs,
   inputs,
-  hydraJobs,
   root,
 }:
 let
@@ -188,6 +187,25 @@ let
       }
     ];
   };
+  jobsCiTargets = jobsetsFor { jobs.useCiTargets = true; };
+  jobsCiTargetsDir = jobsetsFor {
+    jobs.useCiTargets = true;
+    jobs.extraRepositories = [
+      {
+        name = "probe";
+        url = "https://example.com/x.git";
+        dir = "sub";
+      }
+    ];
+  };
+  jobsDisabled = jobsetsFor { jobs.disabledRepositories = [ "ojuny-cli" ]; };
+  jobsBuildOff = jobsetsFor { jobs.build.enable = false; };
+  jobsAllTargets = jobsetsFor {
+    jobs.isos.enable = true;
+    jobs.persistentImage.enable = true;
+    jobs.reproducibility.enable = true;
+    jobs.acceptance.enable = true;
+  };
 
   hostProbe = mkSystem [
     {
@@ -271,6 +289,7 @@ let
   ];
   hydraMaxOutput = mkSystem [ { ci.hydra.maxOutputSize = force 123; } ];
   hydraMaxOutputNegative = mkSystem [ { ci.hydra.maxOutputSize = force (-1); } ];
+  hydraEvaluatorMemory = mkSystem [ { ci.hydra.evaluatorMemory = force 8192; } ];
   hydraPort0 = mkSystem [ { ci.hydra.port = force 0; } ];
   hydraPort65536 = mkSystem [ { ci.hydra.port = force 65536; } ];
   cachePort0 = mkSystem [ { ci.cache.port = force 0; } ];
@@ -569,9 +588,10 @@ let
     "web-gui"
     "nix-connect"
     "deployment-apps"
-    "hydra-jobs"
     "ojuny-cli"
     "web-settings-hidden"
+    "evaluator-memory"
+    "aarch64-builder"
   ];
 
   hardwareHasFileSystems = lib.hasInfix "fileSystems" (readRoot "modules/00-hardware.nix");
@@ -713,23 +733,10 @@ let
     "flake.6.5" = cfg.ci.git.username != "";
 
     # INVENTORY: flake.7.3
-    "flake.7.3" =
-      hardwareHasFileSystems
-      && lib.hasInfix "self.nixosConfigurations.ci.config.system.build.toplevel" (readRoot "flake.nix");
-
-    # INVENTORY: flake.7.4
-    "flake.7.4" =
-      lib.hasInfix "ojuny-ci-server-full" (readRoot "flake.nix")
-      && lib.hasInfix "buildEnv" (readRoot "flake.nix");
+    "flake.7.3" = hardwareHasFileSystems;
 
     # INVENTORY: flake.7.5
-    "flake.7.5" =
-      !lib.hasAttr "hydra-jobs" hydraJobs.x86_64-linux && !lib.hasAttr "default" hydraJobs.x86_64-linux;
-
-    # INVENTORY: flake.7.7
-    "flake.7.7" = lib.all (name: lib.hasAttr name hydraJobs.x86_64-linux) (
-      lib.filter (name: name != "hydra-jobs" && name != "default") defaultCheckNames
-    );
+    "flake.7.5" = !lib.hasAttr "hydra-jobs" self.checks.x86_64-linux;
 
     # INVENTORY: flake.8.1
     "flake.8.1" =
@@ -1470,6 +1477,23 @@ let
     # INVENTORY: hydra.3.10
     "hydra.3.10" = cfg.services.postgresql.enable;
 
+    # INVENTORY: hydra.5.1
+    "hydra.5.1" =
+      cfg.ci.hydra.evaluatorMemory == 0
+      && !(cfg.services.hydra.evaluatorSettings ? evaluator_max_memory_size)
+      && lib.hasAttr "ojuny-hydra-evaluator-memory" cfg.systemd.services
+      && lib.elem "hydra-evaluator.service" cfg.systemd.services.ojuny-hydra-evaluator-memory.before
+      && cfg.systemd.services.hydra-evaluator.environment.HYDRA_CONFIG == "/run/ojuny-ci/hydra.conf"
+      && lib.hasInfix "/run/ojuny-ci/evaluator.toml"
+        cfg.systemd.services.hydra-evaluator.serviceConfig.ExecStart;
+
+    # INVENTORY: hydra.5.2
+    "hydra.5.2" = guard (
+      lib.hasInfix "evaluator_max_memory_size = 8192"
+        hydraEvaluatorMemory.services.hydra.extraConfig
+      && !lib.hasAttr "ojuny-hydra-evaluator-memory" hydraEvaluatorMemory.systemd.services
+    );
+
     # INVENTORY: jobs.1.1
     "jobs.1.1" = cfg.ci.jobs.checks.enable;
 
@@ -1618,7 +1642,8 @@ let
 
     # INVENTORY: jobset.1.2
     "jobset.1.2" =
-      lib.hasAttr "checks-probe" jobsOverride && lib.hasInfix "probe" jobsOverride."checks-probe".flake;
+      lib.hasAttr "checks-ojuny-cli" jobsOverride
+      && lib.hasInfix "probe" jobsOverride."checks-ojuny-cli".flake;
 
     # INVENTORY: jobset.1.3
     "jobset.1.3" =
@@ -1663,7 +1688,6 @@ let
       "checks-nix-shell-gui"
       "checks-simple-nix-update-gui"
       "checks-ojuny-ci-server"
-      "checks-ojuny-pentest-server"
       "checks-ojuny-console-desktop"
       "checks-ojuny-minimal-template"
       "checks-ojuny-minimal-installer"
@@ -1679,16 +1703,16 @@ let
     ];
 
     # INVENTORY: jobset.2.3
-    "jobset.2.3" = lib.hasAttr "isos-ojuny-installer" jobsDefault;
+    "jobset.2.3" = lib.hasAttr "isos-ojuny-installer" jobsAllTargets;
 
     # INVENTORY: jobset.2.4
-    "jobset.2.4" = lib.hasAttr "persistentImage-ojuny-installer" jobsDefault;
+    "jobset.2.4" = lib.hasAttr "persistentImage-ojuny-installer" jobsAllTargets;
 
     # INVENTORY: jobset.2.5
-    "jobset.2.5" = lib.hasAttr "reproducibility-ojuny-installer" jobsDefault;
+    "jobset.2.5" = lib.hasAttr "reproducibility-ojuny-installer" jobsAllTargets;
 
     # INVENTORY: jobset.2.6
-    "jobset.2.6" = lib.hasAttr "acceptance-ojuny-installer" jobsDefault;
+    "jobset.2.6" = lib.hasAttr "acceptance-ojuny-installer" jobsAllTargets;
 
     # INVENTORY: jobset.2.7
     "jobset.2.7" = lib.hasAttr "installReport-ojuny-installer" jobsDefault;
@@ -1883,6 +1907,41 @@ let
           }
         ];
       });
+
+    # INVENTORY: jobset.7.1
+    "jobset.7.1" = lib.hasAttr "build-ojuny-cli" jobsDefault;
+
+    # INVENTORY: jobset.7.2
+    "jobset.7.2" =
+      !lib.hasAttr "checks-ojuny-pentest-server" jobsDefault
+      && !lib.hasAttr "build-ojuny-pentest-server" jobsDefault;
+
+    # INVENTORY: jobset.7.3
+    "jobset.7.3" =
+      jobsCiTargets."checks-ojuny-cli".flake
+      == "git+https://github.com/ojuny-project/ojuny-cli?dir=ci/checks";
+
+    # INVENTORY: jobset.7.4
+    "jobset.7.4" =
+      jobsCiTargetsDir."checks-probe".flake == "https://example.com/x.git?dir=sub/ci/checks";
+
+    # INVENTORY: jobset.7.5
+    "jobset.7.5" =
+      !lib.hasAttr "build-ojuny-cli" jobsBuildOff
+      && !lib.any (name: lib.hasPrefix "build-" name) (lib.attrNames jobsBuildOff);
+
+    # INVENTORY: jobset.7.6
+    "jobset.7.6" =
+      !lib.hasAttr "checks-ojuny-cli" jobsDisabled && !lib.hasAttr "build-ojuny-cli" jobsDisabled;
+
+    # INVENTORY: jobs.6.1
+    "jobs.6.1" = cfg.ci.jobs.build.enable;
+
+    # INVENTORY: jobs.6.2
+    "jobs.6.2" = cfg.ci.jobs.disabledRepositories == [ "ojuny-pentest-server" ];
+
+    # INVENTORY: jobs.6.3
+    "jobs.6.3" = cfg.ci.jobs.useCiTargets == true;
 
     # INVENTORY: builders.1.1
     "builders.1.1" = cfg.ci.builder.enable;
@@ -2109,7 +2168,9 @@ let
     "web.1.13" = fails wgPort0.ci.webGui.port && fails wgPort65536.ci.webGui.port;
 
     # INVENTORY: deploy.1.1
-    "deploy.1.1" = lib.attrNames self.deploy.nodes == lib.attrNames self.nixosConfigurations;
+    "deploy.1.1" =
+      lib.attrNames self.deploy.nodes
+      == lib.filter (name: name != "ci-aarch64-builder") (lib.attrNames self.nixosConfigurations);
 
     # INVENTORY: deploy.1.2
     "deploy.1.2" = lib.all (name: self.deploy.nodes.${name}.hostname == name) (

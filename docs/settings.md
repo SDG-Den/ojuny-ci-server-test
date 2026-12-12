@@ -48,7 +48,7 @@ The generator uses `ci.git.repositories.<standard>.name or <standard>`.
 
 `ci.jobs.extraRepositories` adds a repository outside the standard list. It is
 the table on the Jobs page in the web GUI. Each row carries a name, a flake ref
-or Git URL, an optional ref, and the job groups:
+or Git URL, an optional ref, and the targets:
 
 ```nix
 ci.jobs.extraRepositories = [
@@ -62,8 +62,18 @@ ci.jobs.extraRepositories = [
 ```
 
 `ref` is appended to `github:`, `gitlab:` and `sourcehut:` refs, and passed as
-`?ref=` for other URLs. `groups` is a space-separated list of the job group
-names.
+`?ref=` for other URLs. `groups` is a space-separated list of the target names.
+
+`ci.jobs.disabledRepositories` removes a repository from every target. The
+default is `[ "ojuny-pentest-server" ]` because that repository has no flake on
+`main`. The standard list keeps the entry, so it returns when the flake exists.
+
+`ci.jobs.useCiTargets` points each jobset at `?dir=ci/<target>`. It defaults to
+`true`; turn it off only for a repository that has not been migrated.
+
+The `build` target aggregates every package and system toplevel and defaults on.
+The other target switches keep their existing names: checks, vmTests, isos,
+persistentImage, reproducibility, acceptance and installReport.
 
 ## Git host and protocol
 
@@ -78,6 +88,10 @@ names.
 - `ci.hydra.maxOutputSize = 0` disables the per-output cap.
 - `ci.hydra.minimumDiskFree` and `ci.hydra.minimumDiskFreeEvaluator` stop the
   queue runner and evaluator when the store is low.
+- `ci.hydra.evaluatorMemory = 0` derives the evaluator worker count and
+  per-worker memory from `MemTotal` at boot. A positive value in MiB sets
+  `evaluator_max_memory_size` directly and skips the derivation. The generated
+  files are under `/run/ojuny-ci`; see `docs/sizing.md`.
 - The Builder page sets `ci.builder.maxJobs = 0` for dynamic PSI scheduling, or
   a positive cap for `DynamicWithMaxJobLimit`.
 - `ci.builder.buildCores = 0` gives every build all local cores.
