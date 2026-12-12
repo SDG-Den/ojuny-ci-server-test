@@ -807,6 +807,20 @@ class CompilerBuilderTests(unittest.TestCase):
             self.assertEqual(good.returncode, 0, good.stderr)
             self.assertTrue(good_output.exists())
 
+    # INVENTORY: checks.3.16
+    def test_aarch64_builder_check_requires_the_gate_and_the_enabled_unit(self):
+        block = nix_block("check-aarch64-builder")
+        self.assertIn(
+            'if configuration.systemd.services ? ci-aarch64-builder then "1" else "0"',
+            block,
+        )
+        self.assertIn("builderHost.systemd.services.ci-aarch64-builder.serviceConfig.CPUQuota", block)
+        self.assertIn("builderHost.systemd.services.ci-aarch64-builder.serviceConfig.MemoryMax", block)
+        self.assertIn('*" network-online.target "*)', block)
+        self.assertIn('*" hydra-queue-runner.service "*)', block)
+        option = (ROOT / "nixos" / "aarch64-builder.nix").read_text(encoding="utf-8")
+        self.assertIn("default = false;", option)
+
     # INVENTORY: checks.7.1
     def test_compiler_builder_check_runs_the_suite_from_the_root(self):
         block = nix_block("check-compiler-builder")

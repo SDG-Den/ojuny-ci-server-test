@@ -127,7 +127,9 @@ These are implemented but not runtime-tested:
 
 Remote Hydra builders are not configured over SSH. The local aarch64 builder is
 a VM on the server; a builder host runs `services.hydra-builder` against the
-queue runner gRPC endpoint.
+queue runner gRPC endpoint. On a server that has never run binfmt, activate one
+generation with `ci.aarch64Builder.enable` at its default `false` so the emulator
+is registered, then set it to `true` and rebuild for the VM.
 
 They are not blockers for a first deployment except where the checklist above
 fails.

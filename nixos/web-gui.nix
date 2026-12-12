@@ -131,6 +131,7 @@ in
     ci.webGui.theme = "tokyo-night-storm";
 
     stylix.enable = true;
+    stylix.enableReleaseChecks = false;
     stylix.polarity = "dark";
     stylix.autoEnable = false;
     stylix.targets.console.enable = false;

@@ -76,12 +76,15 @@ builder stays enabled.
 ### Bootstrap
 
 The VM closure is aarch64, so the x86_64 host cannot build it natively. The host
-sets `boot.binfmt.emulatedSystems = [ "aarch64-linux" ]`. This registers QEMU
-user emulation and adds `aarch64-linux` to `nix.settings.extra-platforms`. The
-first rebuild that includes the VM builds the aarch64 closure once under
-emulation. An emulated build is much slower than a native one, expect an order
-of magnitude or more for CPU-bound work. Later rebuilds reuse the store paths
-until the aarch64 configuration changes.
+sets `boot.binfmt.emulatedSystems = [ "aarch64-linux" ]` unconditionally. This
+registers QEMU user emulation and adds `aarch64-linux` to
+`nix.settings.extra-platforms`. The `ci-aarch64-builder` unit itself is behind
+`ci.aarch64Builder.enable`, which defaults to off. On a host without binfmt,
+build and activate a generation with the option off so the emulator is
+registered; the next generation, with the option on, builds the aarch64 closure
+once under emulation. An emulated build is much slower than a native one, expect
+an order of magnitude or more for CPU-bound work. Later rebuilds reuse the store
+paths until the aarch64 configuration changes.
 
 The enabled extra platform is host-wide. The local `hydra-builder` also
 advertises `aarch64-linux` and can take an aarch64 job under user-mode
@@ -89,11 +92,9 @@ emulation. That is the cost of the bootstrap path; the guest remains the
 intended aarch64 builder. Pin `ci.builder.systems` to `[ "x86_64-linux" ]` if
 the host must not take aarch64 jobs.
 
-The VM closure is part of the host closure, so binfmt must already be active on
-the running host when the first rebuild that includes the builder unit runs.
-If binfmt is new to the host, apply a host generation with
-`boot.binfmt.emulatedSystems` and without the `ci-aarch64-builder` unit first,
-or build that one closure on an aarch64 remote builder.
+The VM closure is part of the host closure, so the option must stay off for the
+first generation and come on only after binfmt is active. Alternatively, build
+that one closure on an aarch64 remote builder.
 
 ### Network path
 

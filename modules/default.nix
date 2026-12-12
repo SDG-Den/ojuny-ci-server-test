@@ -17,6 +17,7 @@
       ../nixos/hydra.nix
       ../nixos/hydra-queue.nix
       ../nixos/builder.nix
+      ../nixos/aarch64-builder.nix
       ../nixos/jobsets.nix
       ../nixos/nix-connect.nix
       ../nixos/web-gui.nix
