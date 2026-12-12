@@ -95,10 +95,13 @@ persistentImage, reproducibility, acceptance and installReport.
 - The Builder page sets `ci.builder.maxJobs = 0` for dynamic PSI scheduling, or
   a positive cap for `DynamicWithMaxJobLimit`.
 - `ci.builder.buildCores = 0` gives every build all local cores.
-- `ci.aarch64Builder.enable` runs the aarch64 builder VM. It defaults to off so
-  the first generation on a host without binfmt only registers QEMU user
-  emulation; turn it on for the next generation, which can then build the
-  aarch64 VM closure.
+- `ci.jobs.systems.x86_64.enable` (default `true`) creates the x86_64 jobsets for
+  every enabled target. Turn it off to build only aarch64.
+- `ci.jobs.systems.aarch64.enable` enables aarch64 job capacity: it runs the
+  builder VM and creates the aarch64 jobsets. While it is off the local builder
+  advertises only `x86_64-linux`. It defaults to off so the first generation on
+  a host without binfmt only registers QEMU user emulation; turn it on for the
+  next generation, which can then build the aarch64 VM closure.
 - The Builder page also sets speed, PSI thresholds, the load fallback, store and
   build-directory floors, systems and features.
 

@@ -269,7 +269,7 @@
             configuration = self.nixosConfigurations.${hostFor system}.config;
             builderHost =
               (self.nixosConfigurations.ci.extendModules {
-                modules = [ { ci.aarch64Builder.enable = true; } ];
+                modules = [ { ci.jobs.systems.aarch64.enable = nixpkgs.lib.mkForce true; } ];
               }).config;
             jobsets = import ./lib/jobsets.nix {
               lib = pkgs.lib;

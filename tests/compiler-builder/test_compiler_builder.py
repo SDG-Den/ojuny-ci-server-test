@@ -587,6 +587,37 @@ class CompilerBuilderTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    # INVENTORY: checks.3.17
+    def test_jobsets_schema_accepts_the_aarch64_target_shape(self):
+        accepted = run_jobsets(
+            jobset(
+                name="aarch64-checks-probe",
+                flake="git+https://github.com/example/probe?dir=ci/aarch64/checks",
+            ),
+            ["checks"],
+            use_ci_targets=True,
+        )
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+        extra = run_jobsets(
+            jobset(
+                name="aarch64-checks-probe",
+                flake="https://example.com/x.git?dir=sub/ci/aarch64/checks",
+            ),
+            ["checks"],
+            use_ci_targets=True,
+        )
+        self.assertEqual(extra.returncode, 0, extra.stderr)
+        mismatch = run_jobsets(
+            jobset(
+                name="aarch64-isos-probe",
+                flake="git+https://github.com/example/probe?dir=ci/aarch64/checks",
+            ),
+            ["checks", "isos"],
+            use_ci_targets=True,
+        )
+        self.assertNotEqual(mismatch.returncode, 0)
+        self.assertIn("does not match the jobset name", mismatch.stderr)
+
     # INVENTORY: checks.16.1
     def test_hydra_jobs_accepts_x86_64_and_aarch64_full(self):
         result = run_hydra_jobs(
@@ -816,6 +847,8 @@ class CompilerBuilderTests(unittest.TestCase):
         )
         self.assertIn("builderHost.systemd.services.ci-aarch64-builder.serviceConfig.CPUQuota", block)
         self.assertIn("builderHost.systemd.services.ci-aarch64-builder.serviceConfig.MemoryMax", block)
+        self.assertIn("configuration.services.hydra-builder.settings.systems", block)
+        self.assertIn('"x86_64-linux"', block)
         self.assertIn('*" network-online.target "*)', block)
         self.assertIn('*" hydra-queue-runner.service "*)', block)
         option = (ROOT / "nixos" / "aarch64-builder.nix").read_text(encoding="utf-8")

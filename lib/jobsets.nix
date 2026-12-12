@@ -71,6 +71,53 @@ let
     installReport = [ "ojuny-installer" ];
   };
 
+  aarch64Targets = {
+    build = [
+      "nix-connect"
+      "nix-regedit"
+      "ojuny-console-desktop"
+      "nix-cache-discovery"
+      "simple-nix-update-gui"
+      "nix-shell-gui"
+      "ojuny-desktop"
+      "ojuny-manual"
+      "ojuny-minimal-template"
+      "nix-builder-discovery"
+      "nom-cache-discovery"
+      "nix-settings-gui"
+      "nix-web-gui"
+      "ojuny-site"
+      "nix-cleaner"
+      "ojuny-welcome"
+      "ojuny-ci-workflows"
+      "ojuny-cli"
+      "ojuny-ci-server"
+    ];
+    checks = [
+      "nix-connect"
+      "nix-regedit"
+      "ojuny-console-desktop"
+      "nix-cache-discovery"
+      "simple-nix-update-gui"
+      "nix-shell-gui"
+      "ojuny-desktop"
+      "ojuny-manual"
+      "ojuny-minimal-template"
+      "nix-builder-discovery"
+      "nom-cache-discovery"
+      "nix-settings-gui"
+      "nix-web-gui"
+      "ojuny-site"
+      "nix-cleaner"
+      "ojuny-welcome"
+      "ojuny-ci-workflows"
+      "ojuny-cli"
+      "ojuny-ci-server"
+      "ojuny-login-splash"
+      "ojuny-patches"
+    ];
+  };
+
   targetNames = lib.attrNames targets;
 
   disabledRepositories = ci.jobs.disabledRepositories or [ ];
@@ -78,12 +125,24 @@ let
   targetRepositories =
     target: lib.filter (repo: !(lib.elem repo disabledRepositories)) targets.${target};
 
+  aarch64TargetRepositories =
+    target: lib.filter (repo: !(lib.elem repo disabledRepositories)) (aarch64Targets.${target} or [ ]);
+
   repoTargets = repo: lib.filter (target: target != "") (lib.splitString " " repo.groups);
 
   useCiTargets = ci.jobs.useCiTargets or false;
 
+  systemEnabled = {
+    x86_64 = ci.jobs.systems.x86_64.enable or true;
+    aarch64 = ci.jobs.systems.aarch64.enable or false;
+  };
+
   targetDir =
     repo: target: if (repo.dir or "") == "" then "ci/${target}" else "${repo.dir}/ci/${target}";
+
+  aarch64TargetDir =
+    repo: target:
+    if (repo.dir or "") == "" then "ci/aarch64/${target}" else "${repo.dir}/ci/aarch64/${target}";
 
   repoFlake =
     repo: target:
@@ -115,6 +174,17 @@ let
     keepnr = 3;
   };
 
+  mkAarch64Jobset = target: standard: {
+    enabled = 1;
+    type = 1;
+    flake = "${repoUrl standard}?dir=ci/aarch64/${target}";
+    description = "Ojuny CI for ${repoName standard} (aarch64)";
+    checkinterval = 300;
+    schedulingshares = 100;
+    emailoverride = "";
+    keepnr = 3;
+  };
+
   mkExtraJobset = target: repo: {
     enabled = 1;
     type = 1;
@@ -128,27 +198,41 @@ let
 
   enabledTargets = lib.filter (target: ci.jobs.${target}.enable) targetNames;
 
-  standardJobs = lib.concatMap (
-    target:
-    map (repo: {
-      name = "${target}-${repo}";
-      value = mkJobset target repo;
-    }) (targetRepositories target)
-  ) enabledTargets;
+  x86Jobs = lib.optionals systemEnabled.x86_64 (
+    lib.concatMap (
+      target:
+      map (repo: {
+        name = "${target}-${repo}";
+        value = mkJobset target repo;
+      }) (targetRepositories target)
+    ) enabledTargets
+  );
+
+  aarch64Jobs = lib.optionals (systemEnabled.aarch64 && useCiTargets) (
+    lib.concatMap (
+      target:
+      map (repo: {
+        name = "aarch64-${target}-${repo}";
+        value = mkAarch64Jobset target repo;
+      }) (aarch64TargetRepositories target)
+    ) enabledTargets
+  );
 
   extraRepositories = lib.filter (repo: !(lib.elem repo.name disabledRepositories)) (
     ci.jobs.extraRepositories or [ ]
   );
 
-  extraJobs = lib.concatMap (
-    repo:
-    map (target: {
-      name = "${target}-${repo.name}";
-      value = mkExtraJobset target repo;
-    }) (repoTargets repo)
-  ) extraRepositories;
+  extraJobs = lib.optionals systemEnabled.x86_64 (
+    lib.concatMap (
+      repo:
+      map (target: {
+        name = "${target}-${repo.name}";
+        value = mkExtraJobset target repo;
+      }) (repoTargets repo)
+    ) extraRepositories
+  );
 
-  allJobs = standardJobs ++ extraJobs;
+  allJobs = x86Jobs ++ aarch64Jobs ++ extraJobs;
 
   extraComplete = lib.all (
     repo: repo.name != "" && repo.url != "" && repoTargets repo != [ ]
@@ -166,4 +250,8 @@ assert lib.assertMsg extraTargetsKnown
   "ci.jobs.extraRepositories groups must be one of: ${lib.concatStringsSep ", " targetNames}";
 assert lib.assertMsg extraNamesUnique
   "ci.jobs.extraRepositories entries collide with another jobset name";
+assert lib.assertMsg (!systemEnabled.aarch64 || useCiTargets)
+  "ci.jobs.systems.aarch64.enable requires ci.jobs.useCiTargets";
+assert lib.assertMsg (systemEnabled.x86_64 || systemEnabled.aarch64)
+  "at least one of ci.jobs.systems.x86_64.enable and ci.jobs.systems.aarch64.enable must be on";
 lib.listToAttrs allJobs

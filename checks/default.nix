@@ -269,6 +269,10 @@ let
           test -n "${builtins.unsafeDiscardStringContext builder.system.build.vm.drvPath}"
           test "${configuration.services.hydra.queueRunner.grpc.address}" = "127.0.0.1"
           test "${configuration.services.hydra-builder.queueRunnerAddr}" = "http://127.0.0.1:50051"
+          test "${builtins.concatStringsSep " " configuration.services.hydra-builder.settings.systems}" = "x86_64-linux"
+          test "${
+            if builderHost.services.hydra-builder.settings.systems == null then "1" else "0"
+          }" = "1"
           test "${builtins.concatStringsSep " " configuration.boot.binfmt.emulatedSystems}" = "aarch64-linux"
           test "${
             if builtins.hasAttr "aarch64-linux" configuration.boot.binfmt.registrations then "1" else "0"

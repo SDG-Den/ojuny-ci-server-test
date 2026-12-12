@@ -200,6 +200,11 @@ let
   };
   jobsDisabled = jobsetsFor { jobs.disabledRepositories = [ "ojuny-cli" ]; };
   jobsBuildOff = jobsetsFor { jobs.build.enable = false; };
+  jobsAarch64 = jobsetsFor { jobs.systems.aarch64.enable = true; };
+  jobsAarch64Only = jobsetsFor {
+    jobs.systems.x86_64.enable = false;
+    jobs.systems.aarch64.enable = true;
+  };
   jobsAllTargets = jobsetsFor {
     jobs.isos.enable = true;
     jobs.persistentImage.enable = true;
@@ -1934,6 +1939,24 @@ let
     "jobset.7.6" =
       !lib.hasAttr "checks-ojuny-cli" jobsDisabled && !lib.hasAttr "build-ojuny-cli" jobsDisabled;
 
+    # INVENTORY: jobset.7.7
+    "jobset.7.7" =
+      !lib.hasAttr "aarch64-build-ojuny-cli" jobsDefault
+      && !lib.any (name: lib.hasPrefix "aarch64-" name) (lib.attrNames jobsDefault);
+
+    # INVENTORY: jobset.7.8
+    "jobset.7.8" =
+      jobsAarch64."aarch64-build-ojuny-cli".flake
+      == "git+https://github.com/ojuny-project/ojuny-cli?dir=ci/aarch64/build"
+      && lib.hasAttr "build-ojuny-cli" jobsAarch64
+      && !lib.hasAttr "aarch64-vmTests-ojuny-cli" jobsAarch64;
+
+    # INVENTORY: jobset.7.9
+    "jobset.7.9" =
+      !lib.any (name: lib.hasPrefix "build-" name) (lib.attrNames jobsAarch64Only)
+      && !lib.hasAttr "checks-ojuny-cli" jobsAarch64Only
+      && lib.hasAttr "aarch64-build-ojuny-cli" jobsAarch64Only;
+
     # INVENTORY: jobs.6.1
     "jobs.6.1" = cfg.ci.jobs.build.enable;
 
@@ -1942,6 +1965,9 @@ let
 
     # INVENTORY: jobs.6.3
     "jobs.6.3" = cfg.ci.jobs.useCiTargets == true;
+
+    # INVENTORY: jobs.6.4
+    "jobs.6.4" = cfg.ci.jobs.systems.x86_64.enable && !cfg.ci.jobs.systems.aarch64.enable;
 
     # INVENTORY: builders.1.1
     "builders.1.1" = cfg.ci.builder.enable;
@@ -1989,7 +2015,7 @@ let
     # INVENTORY: builders.3.2
     "builders.3.2" =
       cfg.services.hydra-builder.queueRunnerAddr
-      == "http://[::1]:${toString cfg.services.hydra.queueRunner.grpc.port}";
+      == "http://127.0.0.1:${toString cfg.services.hydra.queueRunner.grpc.port}";
 
     # INVENTORY: builders.3.3
     "builders.3.3" = guard (builderCores4.services.hydra-builder.settings.buildCores == 4);
@@ -2012,7 +2038,7 @@ let
 
     # INVENTORY: builders.3.7
     "builders.3.7" =
-      cfg.services.hydra-builder.settings.systems == null
+      cfg.services.hydra-builder.settings.systems == [ "x86_64-linux" ]
       && cfg.services.hydra-builder.settings.supportedFeatures == null
       && guard (
         builderLists.services.hydra-builder.settings.systems == [ "x86_64-linux" ]

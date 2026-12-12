@@ -78,19 +78,22 @@ builder stays enabled.
 The VM closure is aarch64, so the x86_64 host cannot build it natively. The host
 sets `boot.binfmt.emulatedSystems = [ "aarch64-linux" ]` unconditionally. This
 registers QEMU user emulation and adds `aarch64-linux` to
-`nix.settings.extra-platforms`. The `ci-aarch64-builder` unit itself is behind
-`ci.aarch64Builder.enable`, which defaults to off. On a host without binfmt,
+`nix.settings.extra-platforms`. `ci.jobs.systems.aarch64.enable` controls aarch64 capacity:
+while it is off the local `hydra-builder` advertises only `x86_64-linux`, so
+aarch64 jobs have no eligible machine and Hydra marks them unsupported after
+`ci.hydra.queueRunner.settings.maxUnsupportedTimeInS` (120 seconds by default).
+While it is on, the `ci-aarch64-builder` unit runs. On a host without binfmt,
 build and activate a generation with the option off so the emulator is
 registered; the next generation, with the option on, builds the aarch64 closure
 once under emulation. An emulated build is much slower than a native one, expect
 an order of magnitude or more for CPU-bound work. Later rebuilds reuse the store
 paths until the aarch64 configuration changes.
 
-The enabled extra platform is host-wide. The local `hydra-builder` also
-advertises `aarch64-linux` and can take an aarch64 job under user-mode
-emulation. That is the cost of the bootstrap path; the guest remains the
-intended aarch64 builder. Pin `ci.builder.systems` to `[ "x86_64-linux" ]` if
-the host must not take aarch64 jobs.
+The enabled extra platform is host-wide. With the option on, the local
+`hydra-builder` also advertises `aarch64-linux` and can take an aarch64 job under
+user-mode emulation. The guest remains the intended aarch64 builder. Pin
+`ci.builder.systems` to `[ "x86_64-linux" ]` if the host must not take aarch64
+jobs.
 
 The VM closure is part of the host closure, so the option must stay off for the
 first generation and come on only after binfmt is active. Alternatively, build

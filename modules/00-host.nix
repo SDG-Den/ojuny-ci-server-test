@@ -33,7 +33,7 @@ let
   builderVmUnit =
     { config, lib, ... }:
     {
-      systemd.services.ci-aarch64-builder = lib.mkIf config.ci.aarch64Builder.enable {
+      systemd.services.ci-aarch64-builder = lib.mkIf config.ci.jobs.systems.aarch64.enable {
         description = "aarch64 Hydra builder VM";
         wantedBy = [ "multi-user.target" ];
         wants = [ "network-online.target" ];
@@ -59,10 +59,10 @@ let
         };
       };
 
-      users.groups.ci-aarch64-builder = lib.mkIf config.ci.aarch64Builder.enable { };
-      users.groups.kvm = lib.mkIf config.ci.aarch64Builder.enable { };
+      users.groups.ci-aarch64-builder = lib.mkIf config.ci.jobs.systems.aarch64.enable { };
+      users.groups.kvm = lib.mkIf config.ci.jobs.systems.aarch64.enable { };
 
-      users.users.ci-aarch64-builder = lib.mkIf config.ci.aarch64Builder.enable {
+      users.users.ci-aarch64-builder = lib.mkIf config.ci.jobs.systems.aarch64.enable {
         isSystemUser = true;
         group = "ci-aarch64-builder";
         extraGroups = [ "kvm" ];

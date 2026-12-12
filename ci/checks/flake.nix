@@ -7,10 +7,7 @@
   outputs =
     { self, target, nixpkgs }:
     let
-      systems = [
-        "x86_64-linux"
-        "aarch64-linux"
-      ];
+      systems = [ "x86_64-linux" ];
 
       hostFor = system: if system == "aarch64-linux" then "ci-aarch64" else "ci";
 

@@ -99,17 +99,24 @@ def main(argv: list[str]) -> int:
         elif use_ci_targets:
             directory = query_parameter(flake, "dir")
             components = directory.split("/") if directory else []
-            if len(components) < 2 or components[-2] != "ci":
+            target = None
+            aarch64 = False
+            if len(components) >= 3 and components[-3] == "ci" and components[-2] == "aarch64":
+                aarch64 = True
+                target = components[-1]
+            elif len(components) >= 2 and components[-2] == "ci":
+                target = components[-1]
+            if target is None:
                 failures.append(
-                    f"{name}: flake must include ?dir=ci/<target>"
+                    f"{name}: flake must include ?dir=ci/<target> or ?dir=ci/aarch64/<target>"
                 )
             else:
-                target = components[-1]
                 if groups is not None and target not in groups:
                     failures.append(
                         f"{name}: dir target must be one of: {', '.join(sorted(groups))}"
                     )
-                if not name.startswith(f"{target}-"):
+                prefix = f"aarch64-{target}-" if aarch64 else f"{target}-"
+                if not name.startswith(prefix):
                     failures.append(
                         f"{name}: dir target {target} does not match the jobset name"
                     )
@@ -138,7 +145,10 @@ def main(argv: list[str]) -> int:
             if key in jobset and type(jobset[key]) is not bool:
                 failures.append(f"{name}: {key} must be a boolean")
 
-        if groups is not None and not any(name.startswith(group + "-") for group in groups):
+        if groups is not None and not any(
+            name.startswith(group + "-") or name.startswith("aarch64-" + group + "-")
+            for group in groups
+        ):
             failures.append(
                 f"{name}: name must start with one of: {', '.join(sorted(groups))}"
             )
