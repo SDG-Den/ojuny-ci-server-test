@@ -5,8 +5,23 @@
    description = "Hydra server and queue";
 */
 
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
+let
+  staticEvaluatorToml = config.environment.etc."hydra/evaluator.toml".source;
+  staticHydraConf = pkgs.writeText "hydra.conf" config.services.hydra.extraConfig;
+
+  evaluatorMemoryScript = pkgs.writeShellApplication {
+    name = "ojuny-hydra-evaluator-memory";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gawk
+    ];
+    text = builtins.readFile ../scripts/evaluator-memory.sh;
+  };
+
+  derivedMode = config.ci.hydra.enable && config.ci.hydra.evaluatorMemory == 0;
+in
 {
   options.ci.hydra = {
     enable = lib.mkOption {
@@ -56,6 +71,12 @@
       default = true;
       description = "Allow Hydra to use substitutes.";
     };
+
+    evaluatorMemory = lib.mkOption {
+      type = lib.types.ints.unsigned;
+      default = 0;
+      description = "Evaluator memory per worker in MiB. 0 derives the worker count and per-worker limit from MemTotal at boot. A positive value sets evaluator_max_memory_size directly and skips the derivation.";
+    };
   };
 
   config = {
@@ -83,6 +104,9 @@
     /* @option widget = "switch"; label = "Use substitutes"; group = "Queue"; */
     ci.hydra.useSubstitutes = true;
 
+    /* @option widget = "spin"; label = "Evaluator memory"; group = "Queue"; min = 0; unit = "MiB"; description = "Per-worker evaluator memory. 0 derives the worker count and per-worker limit from MemTotal at boot. A positive value is written to the Hydra evaluator setting."; */
+    ci.hydra.evaluatorMemory = 0;
+
     services.hydra = {
       enable = config.ci.hydra.enable;
       hydraURL = "http://${config.ci.hostName}:${toString config.ci.hydra.port}";
@@ -96,9 +120,68 @@
       maxSpareServers = 3;
       minSpareServers = 2;
 
-      queueRunner.settings = {
-        maxOutputSize = config.ci.hydra.maxOutputSize;
-        machineFreeFn = if config.ci.builder.maxJobs > 0 then "DynamicWithMaxJobLimit" else "Dynamic";
+      extraConfig = lib.mkAfter (
+        lib.optionalString (config.ci.hydra.evaluatorMemory > 0)
+          "evaluator_max_memory_size = ${toString config.ci.hydra.evaluatorMemory}"
+      );
+
+      queueRunner = {
+        grpc.address = "127.0.0.1";
+
+        settings = {
+          maxOutputSize = config.ci.hydra.maxOutputSize;
+          machineFreeFn = if config.ci.builder.maxJobs > 0 then "DynamicWithMaxJobLimit" else "Dynamic";
+        };
+      };
+    };
+
+    systemd.services.ojuny-hydra-evaluator-memory = lib.mkIf derivedMode {
+      description = "Derive Hydra evaluator worker and memory settings from MemTotal";
+      wantedBy = [ "multi-user.target" ];
+      before = [ "hydra-evaluator.service" ];
+      requiredBy = [ "hydra-evaluator.service" ];
+      after = [ "hydra-init.service" ];
+      requires = [ "hydra-init.service" ];
+      restartTriggers = [
+        staticEvaluatorToml
+        staticHydraConf
+      ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        RuntimeDirectory = "ojuny-ci";
+        RuntimeDirectoryMode = "0755";
+        RuntimeDirectoryPreserve = "yes";
+        ExecStart = "${evaluatorMemoryScript}/bin/ojuny-hydra-evaluator-memory";
+      };
+      environment = {
+        MEMINFO_FILE = "/proc/meminfo";
+        STATIC_EVALUATOR_TOML = "${staticEvaluatorToml}";
+        STATIC_HYDRA_CONF = "${staticHydraConf}";
+        OUTPUT_EVALUATOR_TOML = "/run/ojuny-ci/evaluator.toml";
+        OUTPUT_HYDRA_CONF = "/run/ojuny-ci/hydra.conf";
+      };
+    };
+
+    systemd.services.hydra-evaluator = lib.mkIf derivedMode {
+      environment.HYDRA_CONFIG = lib.mkForce "/run/ojuny-ci/hydra.conf";
+      serviceConfig = {
+        ExecStart = lib.mkForce (
+          lib.escapeShellArgs [
+            "@${lib.getExe config.services.hydra.evaluatorPackage}"
+            "hydra-evaluator"
+            "--config-path"
+            "/run/ojuny-ci/evaluator.toml"
+          ]
+        );
+        ExecStopPost = lib.mkForce (
+          lib.escapeShellArgs [
+            (lib.getExe config.services.hydra.evaluatorPackage)
+            "--config-path"
+            "/run/ojuny-ci/evaluator.toml"
+            "--unlock"
+          ]
+        );
       };
     };
 

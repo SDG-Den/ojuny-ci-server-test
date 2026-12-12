@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that every generated Hydra jobset exposes only x86_64 and a full build."""
+"""Check that every Hydra jobset exposes a full job for allowed systems."""
 
 from __future__ import annotations
 
@@ -9,10 +9,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-EXPECTED_SYSTEM = "x86_64-linux"
+ALLOWED_SYSTEMS = {
+    "x86_64-linux",
+    "aarch64-linux",
+}
 SELECT = (
     "jobs: { systems = builtins.attrNames jobs; "
-    "full = jobs.x86_64-linux ? full; }"
+    "full = builtins.mapAttrs (system: value: value ? full) jobs; }"
 )
 
 
@@ -66,14 +69,25 @@ def main() -> int:
             continue
         systems = evaluated.get("systems")
         full = evaluated.get("full")
-        if systems != [EXPECTED_SYSTEM]:
+        if not isinstance(systems, list) or not systems:
+            failures.append(f"{name}: hydraJobs exposes no systems")
+            continue
+        unknown = sorted(set(systems) - ALLOWED_SYSTEMS)
+        if unknown:
             failures.append(
-                f"{name}: expected hydraJobs systems [{EXPECTED_SYSTEM!r}], got {systems!r}"
+                f"{name}: unsupported hydraJobs systems: {', '.join(unknown)}"
             )
-        if full is not True:
-            failures.append(f"{name}: missing {EXPECTED_SYSTEM}.full")
-        else:
-            print(f"{name}: {EXPECTED_SYSTEM}.full")
+        if not isinstance(full, dict):
+            failures.append(f"{name}: nix returned no full-job map")
+            continue
+        missing = [system for system in systems if full.get(system) is not True]
+        if missing:
+            failures.append(
+                f"{name}: missing full job for: {', '.join(missing)}"
+            )
+            continue
+        if not unknown:
+            print(f"{name}: {', '.join(systems)} full")
 
     if failures:
         print("\n".join(failures), file=sys.stderr)

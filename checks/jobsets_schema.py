@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Validate the generated Ojuny Hydra jobset JSON against Hydra's schema."""
-
 from __future__ import annotations
 
 import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 FLAKE_PREFIXES = (
     "git+",
@@ -43,6 +43,11 @@ def integer(value) -> bool:
     return type(value) is int
 
 
+def query_parameter(reference: str, name: str) -> str | None:
+    values = parse_qs(urlsplit(reference).query).get(name, [])
+    return values[0] if values else None
+
+
 def main(argv: list[str]) -> int:
     path = Path(argv[1])
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -53,6 +58,8 @@ def main(argv: list[str]) -> int:
     groups = None
     if len(argv) > 2:
         groups = set(json.loads(Path(argv[2]).read_text(encoding="utf-8")))
+
+    use_ci_targets = len(argv) > 3 and argv[3] == "1"
 
     failures = []
     for name, jobset in data.items():
@@ -89,6 +96,23 @@ def main(argv: list[str]) -> int:
             failures.append(
                 f"{name}: flake must be a whitespace-free flake ref or git URL without a fragment"
             )
+        elif use_ci_targets:
+            directory = query_parameter(flake, "dir")
+            components = directory.split("/") if directory else []
+            if len(components) < 2 or components[-2] != "ci":
+                failures.append(
+                    f"{name}: flake must include ?dir=ci/<target>"
+                )
+            else:
+                target = components[-1]
+                if groups is not None and target not in groups:
+                    failures.append(
+                        f"{name}: dir target must be one of: {', '.join(sorted(groups))}"
+                    )
+                if not name.startswith(f"{target}-"):
+                    failures.append(
+                        f"{name}: dir target {target} does not match the jobset name"
+                    )
 
         enabled = jobset.get("enabled")
         if not integer(enabled) or enabled not in (0, 1):

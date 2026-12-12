@@ -1,9 +1,11 @@
 # Jobs
 
-The jobset is generated from `ci.jobs.*` and the repository list.
+The jobset is generated from `ci.jobs.*` and the repository list. Each jobset
+is one target.
 
-## Groups
+## Targets
 
+- `ci.jobs.build`: the aggregate of every package and system toplevel
 - `ci.jobs.checks`: the fast and Nix checks
 - `ci.jobs.vmTests`: VM tests
 - `ci.jobs.isos`: ISO builds
@@ -12,8 +14,40 @@ The jobset is generated from `ci.jobs.*` and the repository list.
 - `ci.jobs.acceptance`: acceptance runs
 - `ci.jobs.installReport`: the install report
 
-Defaults: checks, VM tests and install report on. ISO, persistent image,
-reproducibility and acceptance off.
+Defaults: build, checks, VM tests and install report on. ISO, persistent image,
+reproducibility and acceptance off. The option names keep the old group names
+for compatibility, but each option now maps to a target.
+
+`ci.jobs.disabledRepositories` filters a repository out of every target. The
+default disables `ojuny-pentest-server` because `main` has no flake at the
+evaluated revision. The repository stays in the standard list and returns when
+it has a flake.
+
+## Target directories
+
+`ci.jobs.useCiTargets = true` is the default. Standard jobsets point at
+`<repoUrl>?dir=ci/<target>`. An extra repository points at
+`<repoUrl>?dir=<repo.dir>/ci/<target>`, or `?dir=ci/<target>` when `dir` is
+empty.
+
+Turn it off only for a repository that has not been migrated to the `ci/`
+layout; that jobset then builds the repository root.
+
+The target flake exposes one job:
+
+```nix
+{
+  inputs.target.url = "path:../..";
+  outputs = { self, target }: {
+    hydraJobs.x86_64-linux.full = <target select>;
+    hydraJobs.aarch64-linux.full = <target select>;
+  };
+}
+```
+
+`build` selects the packages and system toplevels. `checks` selects the unit,
+compiler and light checks. The other targets select their own jobs. Every file
+under `ci/tests/` is imported by exactly one target.
 
 ## Repository list
 
@@ -21,27 +55,24 @@ The standard list is in `lib/jobsets.nix`. It includes the Ojuny product
 repositories and `ojuny-ci-server`.
 
 Each jobset points at a flake and uses its `hydraJobs` output. The jobset name
-is `<group>-<repository>`.
+is `<target>-<repository>`.
 
 ## Full build and system contract
 
 Hydra flake jobsets evaluate the whole `hydraJobs` output. They cannot select a
-sub-attribute or filter systems from the jobset JSON. Every repository must
-therefore expose only `x86_64-linux` and include a `full` attribute:
+sub-attribute. Every repository must expose `full` for each system it provides,
+and the systems must be a subset of `x86_64-linux` and `aarch64-linux`:
 
 ```nix
 hydraJobs = {
-  x86_64-linux = {
-    full = self.packages.x86_64-linux.default;
-    checks = self.checks.x86_64-linux;
-  };
+  x86_64-linux.full = self.packages.x86_64-linux.default;
+  aarch64-linux.full = self.packages.aarch64-linux.default;
 };
 ```
 
 Use the system toplevel for NixOS repositories, the default package for package
-repositories, and a `buildEnv` when several packages must be cached. Do not add
-non-x86 systems under `hydraJobs`. The group name is only a jobset label; it
-does not select a subset of jobs.
+repositories, and a `buildEnv` when several packages must be cached. The target
+name is a jobset label; it does not select a subset of jobs.
 
 Check the generated jobsets with:
 
@@ -49,6 +80,9 @@ Check the generated jobsets with:
 $ nix build .#packages.x86_64-linux.jobsets-json
 $ python3 scripts/check-hydra-jobs.py result
 ```
+
+The check requires `full` on every exposed system and rejects any system
+outside the two allowed ones.
 
 ## Repository overrides
 
@@ -100,7 +134,7 @@ service is still configured on the builder host.
 Add a repository outside the standard list with `ci.jobs.extraRepositories`.
 The Jobs page in the web GUI edits the same table. Each row names the
 repository, gives its flake ref or Git URL, optionally names a branch or
-revision, and lists the job groups:
+revision, and lists the targets:
 
 ```nix
 ci.jobs.extraRepositories = [
@@ -113,11 +147,13 @@ ci.jobs.extraRepositories = [
 ];
 ```
 
-The jobset name is `<group>-<name>`. Duplicate names, an empty URL, an unknown
-group or an empty group list fail evaluation. A row on a fork of
-`ojuny-template` is the supported way to test a specific template version.
+The jobset name is `<target>-<name>`. Duplicate names, an empty URL, an unknown
+target or an empty target list fail evaluation. With `ci.jobs.useCiTargets =
+true`, the `dir` column becomes the base for the target directory: a row with
+`dir = "sub"` evaluates `sub/ci/<target>`. A row on a fork of `ojuny-template`
+is the supported way to test a specific template version.
 
 ## Adding a standard repository
 
-Add the repository name to the relevant group in `lib/jobsets.nix` and make
+Add the repository name to `standardRepositories` in `lib/jobsets.nix` and make
 sure the repository exposes `hydraJobs`. Rebuild the server.

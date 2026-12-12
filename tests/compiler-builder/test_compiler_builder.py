@@ -28,8 +28,13 @@ ALL_CHECKS = (
     "primary-user",
     "web-gui",
     "nix-connect",
+    "qemu-guest",
+    "hydra-db",
+    "store-heal",
+    "evaluator-memory",
+    "aarch64-builder",
+    "theme",
     "deployment-apps",
-    "hydra-jobs",
     "ojuny-cli",
     "web-settings-hidden",
 )
@@ -200,7 +205,11 @@ def jobset(name: str = "checks-probe", **overrides: object) -> dict:
     return {name: jobset_value(**overrides)}
 
 
-def run_jobsets(data: object, groups: object = None) -> subprocess.CompletedProcess:
+def run_jobsets(
+    data: object,
+    groups: object = None,
+    use_ci_targets: bool = False,
+) -> subprocess.CompletedProcess:
     with tempfile.TemporaryDirectory() as tmp:
         jobsets_path = Path(tmp) / "jobsets.json"
         jobsets_path.write_text(json.dumps(data), encoding="utf-8")
@@ -209,7 +218,37 @@ def run_jobsets(data: object, groups: object = None) -> subprocess.CompletedProc
             groups_path = Path(tmp) / "groups.json"
             groups_path.write_text(json.dumps(groups), encoding="utf-8")
             arguments.append(groups_path)
+        if use_ci_targets:
+            arguments.append("1")
         return run_python(CHECKS / "jobsets_schema.py", *arguments)
+
+
+def run_hydra_jobs(
+    output: str,
+    returncode: int = 0,
+) -> subprocess.CompletedProcess:
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        jobsets_path = root / "jobsets.json"
+        jobsets_path.write_text(json.dumps(jobset()), encoding="utf-8")
+        fake_nix = root / "nix"
+        fake_nix.write_text(
+            "#!/bin/sh\ncat <<'EOF'\n" + output + "\nEOF\nexit " + str(returncode) + "\n",
+            encoding="utf-8",
+        )
+        fake_nix.chmod(0o755)
+        return subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPTS / "check-hydra-jobs.py"),
+                str(jobsets_path),
+                "--nix",
+                str(fake_nix),
+            ],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+        )
 
 
 def run_storage(mounts: object) -> subprocess.CompletedProcess:
@@ -336,7 +375,7 @@ def make_cli_package(path: Path) -> Path:
 
 class CompilerBuilderTests(unittest.TestCase):
     # INVENTORY: checks.1.1
-    def test_default_references_all_thirteen_check_outputs(self):
+    def test_default_references_all_check_outputs(self):
         block = nix_block("check-default")
         for name in ALL_CHECKS:
             self.assertIn(f"${{checks.{name}}}", block)
@@ -516,6 +555,91 @@ class CompilerBuilderTests(unittest.TestCase):
         result = run_jobsets(jobset(), ["checks"])
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), "jobsets-schema: 1 jobset(s) ok")
+
+    # INVENTORY: checks.3.13
+    def test_jobsets_schema_requires_a_ci_target_directory_when_enabled(self):
+        missing = run_jobsets(jobset(), ["checks"], use_ci_targets=True)
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("flake must include ?dir=ci/<target>", missing.stderr)
+        accepted = run_jobsets(
+            jobset(flake="git+https://github.com/example/probe?dir=ci/checks"),
+            ["checks"],
+            use_ci_targets=True,
+        )
+        self.assertEqual(accepted.returncode, 0, accepted.stderr)
+
+    # INVENTORY: checks.3.14
+    def test_jobsets_schema_rejects_a_dir_target_that_does_not_match_the_name(self):
+        result = run_jobsets(
+            jobset(flake="git+https://github.com/example/probe?dir=ci/isos"),
+            ["checks", "isos"],
+            use_ci_targets=True,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("does not match the jobset name", result.stderr)
+
+    # INVENTORY: checks.3.15
+    def test_jobsets_schema_accepts_an_extra_repository_target_directory(self):
+        result = run_jobsets(
+            jobset(flake="https://example.com/x.git?dir=sub/ci/checks"),
+            ["checks"],
+            use_ci_targets=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    # INVENTORY: checks.16.1
+    def test_hydra_jobs_accepts_x86_64_and_aarch64_full(self):
+        result = run_hydra_jobs(
+            json.dumps(
+                {
+                    "systems": ["x86_64-linux", "aarch64-linux"],
+                    "full": {
+                        "x86_64-linux": True,
+                        "aarch64-linux": True,
+                    },
+                }
+            )
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("x86_64-linux, aarch64-linux full", result.stdout)
+
+    # INVENTORY: checks.16.2
+    def test_hydra_jobs_rejects_an_unknown_system(self):
+        result = run_hydra_jobs(
+            json.dumps(
+                {
+                    "systems": ["x86_64-linux", "i686-linux"],
+                    "full": {
+                        "x86_64-linux": True,
+                        "i686-linux": True,
+                    },
+                }
+            )
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unsupported hydraJobs systems: i686-linux", result.stderr)
+
+    # INVENTORY: checks.16.3
+    def test_hydra_jobs_requires_full_for_every_exposed_system(self):
+        result = run_hydra_jobs(
+            json.dumps(
+                {
+                    "systems": ["x86_64-linux", "aarch64-linux"],
+                    "full": {
+                        "x86_64-linux": True,
+                        "aarch64-linux": False,
+                    },
+                }
+            )
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing full job for: aarch64-linux", result.stderr)
+
+    # INVENTORY: checks.16.4
+    def test_hydra_jobs_rejects_an_empty_system_list(self):
+        result = run_hydra_jobs(json.dumps({"systems": [], "full": {}}))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("hydraJobs exposes no systems", result.stderr)
 
     # INVENTORY: checks.4.1
     def test_storage_assertions_accepts_an_empty_mount_list(self):
@@ -1065,52 +1189,6 @@ class CompilerBuilderTests(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
             self.assertFalse(bad_output.exists())
 
-    # INVENTORY: checks.13.1
-    def test_hydra_jobs_has_exactly_the_x86_64_linux_attribute(self):
-        result = run_block(
-            "check-hydra-jobs",
-            {
-                '${builtins.concatStringsSep "," (builtins.attrNames hydraJobs)}': "x86_64-linux",
-                '${if hydraJobs.x86_64-linux ? full then "1" else "0"}': "1",
-            },
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    # INVENTORY: checks.13.2
-    def test_hydra_jobs_x86_64_linux_contains_full(self):
-        block = nix_block("check-hydra-jobs")
-        self.assertIn("? full", block)
-        result = run_block(
-            "check-hydra-jobs",
-            {
-                '${builtins.concatStringsSep "," (builtins.attrNames hydraJobs)}': "x86_64-linux",
-                '${if hydraJobs.x86_64-linux ? full then "1" else "0"}': "1",
-            },
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    # INVENTORY: checks.13.3
-    def test_adding_another_system_fails_the_hydra_jobs_check(self):
-        result = run_block(
-            "check-hydra-jobs",
-            {
-                '${builtins.concatStringsSep "," (builtins.attrNames hydraJobs)}': "x86_64-linux,aarch64-linux",
-                '${if hydraJobs.x86_64-linux ? full then "1" else "0"}': "1",
-            },
-        )
-        self.assertNotEqual(result.returncode, 0)
-
-    # INVENTORY: checks.13.4
-    def test_removing_full_fails_the_hydra_jobs_check(self):
-        result = run_block(
-            "check-hydra-jobs",
-            {
-                '${builtins.concatStringsSep "," (builtins.attrNames hydraJobs)}': "x86_64-linux",
-                '${if hydraJobs.x86_64-linux ? full then "1" else "0"}': "0",
-            },
-        )
-        self.assertNotEqual(result.returncode, 0)
-
     # INVENTORY: checks.14.1
     def test_cli_check_finds_the_ojuny_cli_package(self):
         text = (CHECKS / "default.nix").read_text(encoding="utf-8")
@@ -1454,43 +1532,6 @@ class CompilerBuilderTests(unittest.TestCase):
                 "${primaryUserNested}": "den",
                 "${primaryUserDirect}": "den",
                 "${primaryUserFallback}": "admin",
-            },
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    # INVENTORY: flake.7.1
-    def test_hydra_jobs_exposes_exactly_x86_64_linux(self):
-        block = nix_block("check-hydra-jobs")
-        self.assertIn('= "x86_64-linux"', block)
-        result = run_block(
-            "check-hydra-jobs",
-            {
-                '${builtins.concatStringsSep "," (builtins.attrNames hydraJobs)}': "x86_64-linux",
-                '${if hydraJobs.x86_64-linux ? full then "1" else "0"}': "1",
-            },
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    # INVENTORY: flake.7.2
-    def test_hydra_jobs_x86_64_linux_has_full(self):
-        result = run_block(
-            "check-hydra-jobs",
-            {
-                '${builtins.concatStringsSep "," (builtins.attrNames hydraJobs)}': "x86_64-linux",
-                '${if hydraJobs.x86_64-linux ? full then "1" else "0"}': "1",
-            },
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    # INVENTORY: flake.7.6
-    def test_hydra_jobs_has_no_non_x86_64_system(self):
-        block = nix_block("check-hydra-jobs")
-        self.assertNotIn("aarch64-linux", block)
-        result = run_block(
-            "check-hydra-jobs",
-            {
-                '${builtins.concatStringsSep "," (builtins.attrNames hydraJobs)}': "x86_64-linux",
-                '${if hydraJobs.x86_64-linux ? full then "1" else "0"}': "1",
             },
         )
         self.assertEqual(result.returncode, 0, result.stderr)

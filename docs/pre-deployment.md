@@ -28,6 +28,8 @@ Optional:
 
 - `ci.git.repositories` if a repository name differs
 - `ci.jobs.extraRepositories` for forks and revision-specific CI
+- `ci.jobs.disabledRepositories` for a repository that has no flake yet
+- `ci.jobs.useCiTargets = false` only for a repository without the `ci/` layout
 - `ci.storage.mounts` for extra local or network filesystems
 - `ci.webGui` for the browser settings listener
 - `ci.builder` for the local Hydra builder
@@ -113,7 +115,7 @@ These are implemented but not runtime-tested:
 
 - `hydra-create-user`, `psql` and `hydra-prepare-declarative-jobset` in
   `ojuny-ci-jobsets.service`
-- the jobset grouping and `hydraJobs` evaluation
+- the target grouping and `hydraJobs` evaluation
 - the dynamic PSI scheduling of the local `hydra-builder`
 - the nix-connect live install and update flow
 - the nix-web-gui PAM login and settings save on the server
@@ -123,8 +125,9 @@ These are implemented but not runtime-tested:
 - cache discovery from a second host
 - network filesystem mounts
 
-Remote Hydra builders are not configured on the server. A builder host runs
-`services.hydra-builder` against the queue runner gRPC endpoint.
+Remote Hydra builders are not configured over SSH. The local aarch64 builder is
+a VM on the server; a builder host runs `services.hydra-builder` against the
+queue runner gRPC endpoint.
 
 They are not blockers for a first deployment except where the checklist above
 fails.
