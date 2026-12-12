@@ -124,7 +124,11 @@
         load1Threshold = config.ci.builder.load1Threshold;
         buildDirAvailThreshold = config.ci.builder.buildDirAvailThreshold;
         storeAvailThreshold = config.ci.builder.storeAvailThreshold;
-        systems = config.ci.builder.systems;
+        systems =
+          if config.ci.jobs.systems.aarch64.enable then
+            config.ci.builder.systems
+          else
+            [ "x86_64-linux" ];
         supportedFeatures = config.ci.builder.supportedFeatures;
       };
     };

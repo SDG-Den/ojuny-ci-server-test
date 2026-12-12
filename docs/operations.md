@@ -183,16 +183,17 @@ x86_64 builder keep the rest of the host.
 
 The x86_64 host builds the aarch64 VM closure once through QEMU user emulation.
 `boot.binfmt.emulatedSystems = [ "aarch64-linux" ]` is always configured, and it
-registers the emulator and adds the extra platform to Nix. The
-`ci-aarch64-builder` unit is behind `ci.aarch64Builder.enable`, which defaults to
-off. On a host that has not run binfmt yet, build and activate a generation with
-the option off first; that generation only registers the emulator. Then set
-`ci.aarch64Builder.enable = true` and rebuild: binfmt is already active, so the
-VM closure builds under emulation. The one-time build is much slower than a
-native build, expect an order of magnitude or more for CPU-bound work. The same
-extra platform also makes the local `hydra-builder` advertise `aarch64-linux`;
-pin `ci.builder.systems` to `[ "x86_64-linux" ]` if the host must not take
-aarch64 jobs.
+registers the emulator and adds the extra platform to Nix. `ci.jobs.systems.aarch64.enable`
+controls aarch64 capacity: while it is off the local `hydra-builder` advertises
+only `x86_64-linux`, so aarch64 jobs have no eligible machine; while it is on the
+`ci-aarch64-builder` unit runs. On a host that has not run binfmt yet, build and
+activate a generation with the option off first; that generation only registers
+the emulator. Then set `ci.jobs.systems.aarch64.enable = true` and rebuild: binfmt is already
+active, so the VM closure builds under emulation. The one-time build is much
+slower than a native build, expect an order of magnitude or more for CPU-bound
+work. The extra platform also makes the local `hydra-builder` advertise
+`aarch64-linux` when the option is on; pin `ci.builder.systems` to
+`[ "x86_64-linux" ]` to keep aarch64 work on the guest.
 
 To recreate the guest disk after a failed upgrade, stop the unit, remove
 `/var/lib/ci-aarch64-builder/nixos.qcow2`, and start it again. The image is
@@ -202,6 +203,20 @@ If aarch64 jobs stay queued, check that `hydra-queue-runner` is running, that
 `ss -ltn '( sport = :50051 )'` shows `127.0.0.1:50051`, and that the guest
 journal reports a connection to `10.0.2.2:50051`. The guest uses the host
 store read-only plus a writable overlay.
+
+The queue runner gRPC listener is a socket-activated unit. If a generation
+changes `ci.hydra`'s gRPC listen address, systemd closes the old socket at
+activation and marks `hydra-queue-runner-grpc.socket` as not functional until it
+is restarted. The queue runner then starts with only the REST descriptor and
+fails with `No listenfd TCP or Unix listener at index 1 for gRPC`; the builder
+follows with `Connection refused`. After such a switch, run:
+
+```console
+$ sudo systemctl restart hydra-queue-runner-grpc.socket hydra-queue-runner-rest.socket
+$ sudo systemctl restart hydra-queue-runner.service hydra-builder.service
+```
+
+Later switches do not change the address, so the socket stays healthy.
 
 ## Logs
 

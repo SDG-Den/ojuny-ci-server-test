@@ -25,21 +25,44 @@ it has a flake.
 
 ## Target directories
 
-`ci.jobs.useCiTargets = true` is the default. Standard jobsets point at
-`<repoUrl>?dir=ci/<target>`. An extra repository points at
+`ci.jobs.useCiTargets = true` is the default. x86_64 standard jobsets point at
+`<repoUrl>?dir=ci/<target>`. aarch64 standard jobsets point at
+`<repoUrl>?dir=ci/aarch64/<target>`. An extra repository points at
 `<repoUrl>?dir=<repo.dir>/ci/<target>`, or `?dir=ci/<target>` when `dir` is
-empty.
+empty; extra repositories run on x86_64 only.
 
 Turn it off only for a repository that has not been migrated to the `ci/`
 layout; that jobset then builds the repository root.
 
-The target flake exposes one job:
+Two master switches select the architectures:
+
+- `ci.jobs.systems.x86_64.enable` (default `true`) creates every x86_64 jobset.
+- `ci.jobs.systems.aarch64.enable` (default `false`) creates every aarch64
+  jobset and runs the aarch64 builder VM.
+
+A jobspec exists only when its system switch, its target switch
+(`ci.jobs.<target>.enable`) and its repository membership all hold. Turning a
+system switch off hides its jobsets (`enabled = 0`, `hidden = 1`); it does not
+delete them.
+
+The x86_64 target flake exposes only x86_64:
 
 ```nix
 {
   inputs.target.url = "path:../..";
   outputs = { self, target }: {
     hydraJobs.x86_64-linux.full = <target select>;
+  };
+}
+```
+
+The aarch64 target is a separate directory, `ci/aarch64/<target>`, with the
+target input one level deeper:
+
+```nix
+{
+  inputs.target.url = "path:../../..";
+  outputs = { self, target }: {
     hydraJobs.aarch64-linux.full = <target select>;
   };
 }
@@ -47,27 +70,28 @@ The target flake exposes one job:
 
 `build` selects the packages and system toplevels. `checks` selects the unit,
 compiler and light checks. The other targets select their own jobs. Every file
-under `ci/tests/` is imported by exactly one target.
+under `ci/tests/` is imported by exactly one target. Only `build` and `checks`
+have aarch64 targets.
 
 ## Repository list
 
 The standard list is in `lib/jobsets.nix`. It includes the Ojuny product
-repositories and `ojuny-ci-server`.
+repositories and `ojuny-ci-server`. The aarch64 membership lists are
+`aarch64Targets.build` and `aarch64Targets.checks`.
 
-Each jobset points at a flake and uses its `hydraJobs` output. The jobset name
-is `<target>-<repository>`.
+Each jobset points at a flake and uses its `hydraJobs` output. The x86_64 jobset
+name is `<target>-<repository>`; the aarch64 jobset name is
+`aarch64-<target>-<repository>`.
 
 ## Full build and system contract
 
 Hydra flake jobsets evaluate the whole `hydraJobs` output. They cannot select a
-sub-attribute. Every repository must expose `full` for each system it provides,
-and the systems must be a subset of `x86_64-linux` and `aarch64-linux`:
+sub-attribute, which is why the systems live in separate target directories.
+Each target flake exposes `full` for its own system only:
 
 ```nix
-hydraJobs = {
-  x86_64-linux.full = self.packages.x86_64-linux.default;
-  aarch64-linux.full = self.packages.aarch64-linux.default;
-};
+{ hydraJobs.x86_64-linux.full = <target select>; }   # ci/<target>
+{ hydraJobs.aarch64-linux.full = <target select>; }  # ci/aarch64/<target>
 ```
 
 Use the system toplevel for NixOS repositories, the default package for package
