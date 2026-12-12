@@ -182,15 +182,17 @@ unit caps the VM at four CPUs, 9 GiB of memory and `Nice = 10` so Hydra and the
 x86_64 builder keep the rest of the host.
 
 The x86_64 host builds the aarch64 VM closure once through QEMU user emulation.
-`boot.binfmt.emulatedSystems = [ "aarch64-linux" ]` registers the emulator and
-adds the extra platform to Nix. The one-time build is much slower than a native
-build, expect an order of magnitude or more for CPU-bound work. The same extra
-platform also makes the local `hydra-builder` advertise `aarch64-linux`; pin
-`ci.builder.systems` to `[ "x86_64-linux" ]` if the host must not take aarch64
-jobs. Because the VM closure is part of the host closure, binfmt must already be
-active on the running host for the first rebuild that includes this unit; if it
-is not, apply a binfmt-only host generation first or build that one closure on
-an aarch64 remote builder.
+`boot.binfmt.emulatedSystems = [ "aarch64-linux" ]` is always configured, and it
+registers the emulator and adds the extra platform to Nix. The
+`ci-aarch64-builder` unit is behind `ci.aarch64Builder.enable`, which defaults to
+off. On a host that has not run binfmt yet, build and activate a generation with
+the option off first; that generation only registers the emulator. Then set
+`ci.aarch64Builder.enable = true` and rebuild: binfmt is already active, so the
+VM closure builds under emulation. The one-time build is much slower than a
+native build, expect an order of magnitude or more for CPU-bound work. The same
+extra platform also makes the local `hydra-builder` advertise `aarch64-linux`;
+pin `ci.builder.systems` to `[ "x86_64-linux" ]` if the host must not take
+aarch64 jobs.
 
 To recreate the guest disk after a failed upgrade, stop the unit, remove
 `/var/lib/ci-aarch64-builder/nixos.qcow2`, and start it again. The image is

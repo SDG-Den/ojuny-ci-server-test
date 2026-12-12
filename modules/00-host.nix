@@ -23,13 +23,17 @@ let
 
   builderVm = aarch64Builder.config.system.build.vm;
 
-  builderVmUnit =
-    { lib, ... }:
-    {
-      # The x86_64 host builds the aarch64 VM closure once through QEMU user emulation.
-      boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+  builderBinfmt = {
+    # Registers QEMU user emulation and adds aarch64-linux to extra-platforms.
+    # This is always on so the first generation can be built on an x86_64 host
+    # that has no aarch64 emulation yet.
+    boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+  };
 
-      systemd.services.ci-aarch64-builder = {
+  builderVmUnit =
+    { config, lib, ... }:
+    {
+      systemd.services.ci-aarch64-builder = lib.mkIf config.ci.aarch64Builder.enable {
         description = "aarch64 Hydra builder VM";
         wantedBy = [ "multi-user.target" ];
         wants = [ "network-online.target" ];
@@ -55,10 +59,10 @@ let
         };
       };
 
-      users.groups.ci-aarch64-builder = { };
-      users.groups.kvm = { };
+      users.groups.ci-aarch64-builder = lib.mkIf config.ci.aarch64Builder.enable { };
+      users.groups.kvm = lib.mkIf config.ci.aarch64Builder.enable { };
 
-      users.users.ci-aarch64-builder = {
+      users.users.ci-aarch64-builder = lib.mkIf config.ci.aarch64Builder.enable {
         isSystemUser = true;
         group = "ci-aarch64-builder";
         extraGroups = [ "kvm" ];
@@ -67,7 +71,10 @@ let
     };
 in
 {
-  flake.nixosConfigurations.ciserver = mkSystemWith "x86_64-linux" [ builderVmUnit ];
+  flake.nixosConfigurations.ciserver = mkSystemWith "x86_64-linux" [
+    builderBinfmt
+    builderVmUnit
+  ];
   flake.nixosConfigurations.ci-aarch64 = mkSystem "aarch64-linux";
   flake.nixosConfigurations.ci-aarch64-builder = aarch64Builder;
 }

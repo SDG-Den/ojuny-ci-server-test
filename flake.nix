@@ -267,6 +267,10 @@
           let
             pkgs = nixpkgs.legacyPackages.${system};
             configuration = self.nixosConfigurations.${hostFor system}.config;
+            builderHost =
+              (self.nixosConfigurations.ci.extendModules {
+                modules = [ { ci.aarch64Builder.enable = true; } ];
+              }).config;
             jobsets = import ./lib/jobsets.nix {
               lib = pkgs.lib;
               ci = configuration.ci;
@@ -274,7 +278,7 @@
             jobsetsJson = pkgs.writeText "ojuny-jobsets.json" (builtins.toJSON jobsets);
           in
           import ./checks {
-            inherit pkgs configuration jobsetsJson;
+            inherit pkgs configuration builderHost jobsetsJson;
             apps = self.apps.${system};
             root = ./.;
             inherit self nixpkgs inputs;
