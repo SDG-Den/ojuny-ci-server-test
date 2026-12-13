@@ -5,7 +5,7 @@ let
 in
 {
   flake.modules.nixos.aarch64-builder =
-    { modulesPath, ... }:
+    { lib, modulesPath, ... }:
     {
       imports = [ (modulesPath + "/virtualisation/qemu-vm.nix") ];
 
@@ -21,6 +21,16 @@ in
           supportedFeatures = [ ];
           maxJobs = 2;
           buildCores = 0;
+        };
+      };
+
+      systemd.services.hydra-builder = {
+        wants = [ "network-online.target" ];
+        after = [ "network-online.target" ];
+        serviceConfig = {
+          RestartSec = lib.mkForce "10s";
+          StandardOutput = lib.mkForce "journal+console";
+          StandardError = lib.mkForce "journal+console";
         };
       };
 
