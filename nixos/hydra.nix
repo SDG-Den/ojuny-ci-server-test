@@ -75,7 +75,7 @@ in
     evaluatorMemory = lib.mkOption {
       type = lib.types.ints.unsigned;
       default = 0;
-      description = "Evaluator memory per worker in MiB. 0 derives the worker count and per-worker limit from MemTotal at boot. A positive value sets evaluator_max_memory_size directly and skips the derivation.";
+      description = "Evaluator memory per worker in MiB. 0 derives the worker count and per-worker limit from MemTotal at boot. A positive value sets evaluator_max_memory_size in the evaluator TOML and skips the derivation.";
     };
   };
 
@@ -104,7 +104,7 @@ in
     /* @option widget = "switch"; label = "Use substitutes"; group = "Queue"; */
     ci.hydra.useSubstitutes = true;
 
-    /* @option widget = "spin"; label = "Evaluator memory"; group = "Queue"; min = 0; unit = "MiB"; description = "Per-worker evaluator memory. 0 derives the worker count and per-worker limit from MemTotal at boot. A positive value is written to the Hydra evaluator setting."; */
+    /* @option widget = "spin"; label = "Evaluator memory"; group = "Queue"; min = 0; unit = "MiB"; description = "Per-worker evaluator memory. 0 derives the worker count and per-worker limit from MemTotal at boot. A positive value is written to the evaluator TOML."; */
     ci.hydra.evaluatorMemory = 0;
 
     services.hydra = {
@@ -120,10 +120,9 @@ in
       maxSpareServers = 3;
       minSpareServers = 2;
 
-      extraConfig = lib.mkAfter (
-        lib.optionalString (config.ci.hydra.evaluatorMemory > 0)
-          "evaluator_max_memory_size = ${toString config.ci.hydra.evaluatorMemory}"
-      );
+      evaluatorSettings = lib.mkIf (config.ci.hydra.evaluatorMemory > 0) {
+        evaluator_max_memory_size = config.ci.hydra.evaluatorMemory;
+      };
 
       queueRunner = {
         grpc.address = "127.0.0.1";

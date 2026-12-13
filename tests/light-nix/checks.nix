@@ -1489,13 +1489,17 @@ let
       && lib.hasAttr "ojuny-hydra-evaluator-memory" cfg.systemd.services
       && lib.elem "hydra-evaluator.service" cfg.systemd.services.ojuny-hydra-evaluator-memory.before
       && cfg.systemd.services.hydra-evaluator.environment.HYDRA_CONFIG == "/run/ojuny-ci/hydra.conf"
-      && lib.hasInfix "/run/ojuny-ci/evaluator.toml"
-        cfg.systemd.services.hydra-evaluator.serviceConfig.ExecStart;
+      && lib.hasInfix "/run/ojuny-ci/evaluator.toml" cfg.systemd.services.hydra-evaluator.serviceConfig.ExecStart
+      && lib.hasInfix "evaluator_workers = " (readRoot "scripts/evaluator-memory.sh")
+      && lib.hasInfix "OUTPUT_EVALUATOR_TOML" (readRoot "scripts/evaluator-memory.sh");
 
     # INVENTORY: hydra.5.2
     "hydra.5.2" = guard (
-      lib.hasInfix "evaluator_max_memory_size = 8192"
-        hydraEvaluatorMemory.services.hydra.extraConfig
+      hydraEvaluatorMemory.services.hydra.evaluatorSettings.evaluator_max_memory_size == 8192
+      && lib.hasInfix "evaluator_max_memory_size = 8192" (
+        builtins.readFile hydraEvaluatorMemory.environment.etc."hydra/evaluator.toml".source
+      )
+      && !lib.hasInfix "evaluator_max_memory_size" hydraEvaluatorMemory.services.hydra.extraConfig
       && !lib.hasAttr "ojuny-hydra-evaluator-memory" hydraEvaluatorMemory.systemd.services
     );
 
@@ -2024,7 +2028,9 @@ let
     "builders.3.4" = guard (builderJobs4.services.hydra-builder.settings.maxJobs == 4);
 
     # INVENTORY: builders.3.5
-    "builders.3.5" = !lib.hasAttr "maxJobs" cfg.services.hydra-builder.settings;
+    "builders.3.5" =
+      cfg.ci.builder.maxJobs == 0
+      && cfg.services.hydra.queueRunner.settings.machineFreeFn == "Dynamic";
 
     # INVENTORY: builders.3.6
     "builders.3.6" =

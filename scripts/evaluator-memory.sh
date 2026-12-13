@@ -33,6 +33,8 @@ if [ "$per_worker_mib" -gt $((64 * 1024)) ]; then
 fi
 
 mkdir -p "$(dirname "$output_evaluator")" "$(dirname "$output_hydra")"
-cp "$static_evaluator" "$output_evaluator"
+{
+  printf 'evaluator_workers = %s\nevaluator_max_memory_size = %s\n' "$workers" "$per_worker_mib"
+  awk '!/^[[:space:]]*(evaluator_workers|evaluator_max_memory_size)[[:space:]]*=/' "$static_evaluator"
+} > "$output_evaluator"
 awk '!/^[[:space:]]*(evaluator_workers|evaluator_max_memory_size)[[:space:]]*=/' "$static_hydra" > "$output_hydra"
-printf 'evaluator_workers = %s\nevaluator_max_memory_size = %s\n' "$workers" "$per_worker_mib" >> "$output_hydra"

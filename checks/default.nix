@@ -38,6 +38,11 @@ let
 
   builder = self.nixosConfigurations.ci-aarch64-builder.config;
 
+  evaluatorMemoryHost =
+    (self.nixosConfigurations.ci.extendModules {
+      modules = [ { ci.hydra.evaluatorMemory = nixpkgs.lib.mkForce 8192; } ];
+    }).config;
+
   checks = {
     settings-eval = pkgs.runCommand "check-settings" { } ''
       test -n "${configuration.ci.git.username}"
@@ -192,24 +197,54 @@ let
       touch $out
     '';
 
-    evaluator-memory = pkgs.runCommand "check-evaluator-memory" { } ''
-      test "${configuration.systemd.services.ojuny-hydra-evaluator-memory.serviceConfig.Type}" = "oneshot"
-      test "${toString configuration.systemd.services.ojuny-hydra-evaluator-memory.serviceConfig.RemainAfterExit}" = "1"
-      test "${builtins.concatStringsSep " " configuration.systemd.services.ojuny-hydra-evaluator-memory.before}" = "hydra-evaluator.service"
-      test "${configuration.systemd.services.ojuny-hydra-evaluator-memory.environment.OUTPUT_EVALUATOR_TOML}" = "/run/ojuny-ci/evaluator.toml"
-      test "${configuration.systemd.services.ojuny-hydra-evaluator-memory.environment.OUTPUT_HYDRA_CONF}" = "/run/ojuny-ci/hydra.conf"
-      test "${configuration.systemd.services.hydra-evaluator.environment.HYDRA_CONFIG}" = "/run/ojuny-ci/hydra.conf"
-      case "${configuration.systemd.services.hydra-evaluator.serviceConfig.ExecStart}" in
-        *"/run/ojuny-ci/evaluator.toml"*) ;;
-        *) echo "hydra-evaluator must read /run/ojuny-ci/evaluator.toml" >&2; exit 1 ;;
-      esac
-      case "${configuration.systemd.services.hydra-evaluator.serviceConfig.ExecStopPost}" in
-        *"/run/ojuny-ci/evaluator.toml"*) ;;
-        *) echo "hydra-evaluator ExecStopPost must read /run/ojuny-ci/evaluator.toml" >&2; exit 1 ;;
-      esac
-      test -n "${configuration.systemd.services.ojuny-hydra-evaluator-memory.serviceConfig.ExecStart}"
-      touch $out
-    '';
+    evaluator-memory =
+      pkgs.runCommand "check-evaluator-memory"
+        {
+          nativeBuildInputs = [
+            pkgs.coreutils
+            pkgs.gnugrep
+          ];
+        }
+        ''
+          test "${configuration.systemd.services.ojuny-hydra-evaluator-memory.serviceConfig.Type}" = "oneshot"
+          test "${toString configuration.systemd.services.ojuny-hydra-evaluator-memory.serviceConfig.RemainAfterExit}" = "1"
+          test "${builtins.concatStringsSep " " configuration.systemd.services.ojuny-hydra-evaluator-memory.before}" = "hydra-evaluator.service"
+          test "${configuration.systemd.services.ojuny-hydra-evaluator-memory.environment.OUTPUT_EVALUATOR_TOML}" = "/run/ojuny-ci/evaluator.toml"
+          test "${configuration.systemd.services.ojuny-hydra-evaluator-memory.environment.OUTPUT_HYDRA_CONF}" = "/run/ojuny-ci/hydra.conf"
+          test "${configuration.systemd.services.hydra-evaluator.environment.HYDRA_CONFIG}" = "/run/ojuny-ci/hydra.conf"
+          case "${configuration.systemd.services.hydra-evaluator.serviceConfig.ExecStart}" in
+            *"--config-path /run/ojuny-ci/evaluator.toml"*) ;;
+            *) echo "hydra-evaluator must read /run/ojuny-ci/evaluator.toml" >&2; exit 1 ;;
+          esac
+          case "${configuration.systemd.services.hydra-evaluator.serviceConfig.ExecStopPost}" in
+            *"/run/ojuny-ci/evaluator.toml"*) ;;
+            *) echo "hydra-evaluator ExecStopPost must read /run/ojuny-ci/evaluator.toml" >&2; exit 1 ;;
+          esac
+
+          generated=$(mktemp -d)
+          printf 'MemTotal: %s kB\n' $((96 * 1024 * 1024)) > "$generated/meminfo"
+          MEMINFO_FILE="$generated/meminfo" \
+            STATIC_EVALUATOR_TOML=${configuration.environment.etc."hydra/evaluator.toml".source} \
+            STATIC_HYDRA_CONF=${pkgs.writeText "hydra.conf" configuration.services.hydra.extraConfig} \
+            OUTPUT_EVALUATOR_TOML="$generated/evaluator.toml" \
+            OUTPUT_HYDRA_CONF="$generated/hydra.conf" \
+            ${configuration.systemd.services.ojuny-hydra-evaluator-memory.serviceConfig.ExecStart}
+          grep -qx 'evaluator_workers = 4' "$generated/evaluator.toml"
+          grep -qx 'evaluator_max_memory_size = 12288' "$generated/evaluator.toml"
+          if grep -qE '^[[:space:]]*(evaluator_workers|evaluator_max_memory_size)[[:space:]]*=' "$generated/hydra.conf"; then
+            echo "derived evaluator settings must be in evaluator.toml, not hydra.conf" >&2
+            exit 1
+          fi
+
+          test "${toString evaluatorMemoryHost.services.hydra.evaluatorSettings.evaluator_max_memory_size}" = "8192"
+          grep -qx 'evaluator_max_memory_size = 8192' ${
+            evaluatorMemoryHost.environment.etc."hydra/evaluator.toml".source
+          }
+          test "${
+            if evaluatorMemoryHost.systemd.services ? ojuny-hydra-evaluator-memory then "1" else "0"
+          }" = "0"
+          touch $out
+        '';
 
     queue-reaper =
       let
