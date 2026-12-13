@@ -105,10 +105,10 @@
     ci.builder.storeAvailThreshold = 10.0;
 
     /* @option widget = "list"; label = "Systems"; group = "Builder"; nullable = true; itemLabel = "System"; addLabel = "Add system"; description = "Empty reads the systems from Nix."; */
-    ci.builder.systems = null;
+    ci.builder.systems = lib.mkDefault null;
 
     /* @option widget = "list"; label = "Features"; group = "Builder"; nullable = true; itemLabel = "Feature"; addLabel = "Add feature"; description = "Empty reads the features from Nix."; */
-    ci.builder.supportedFeatures = null;
+    ci.builder.supportedFeatures = lib.mkDefault null;
 
     services.hydra-builder = {
       enable = config.ci.hydra.enable && config.ci.builder.enable;
