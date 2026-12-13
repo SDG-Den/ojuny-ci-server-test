@@ -34,15 +34,6 @@ in
         };
       };
 
-      services.openssh = {
-        enable = true;
-        openFirewall = true;
-        settings.PermitRootLogin = "prohibit-password";
-      };
-
-      users.users.root.openssh.authorizedKeys.keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA4aHtgEXDU+Hoy3jBzEx42C1stuRo2Rv2jLX4Vc6M9Z ojuny-test-temporary"
-      ];
 
       virtualisation = {
         host.pkgs = hostPkgs;
