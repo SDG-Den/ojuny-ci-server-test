@@ -5,7 +5,7 @@ let
 in
 {
   flake.modules.nixos.aarch64-builder =
-    { modulesPath, ... }:
+    { lib, modulesPath, ... }:
     {
       imports = [ (modulesPath + "/virtualisation/qemu-vm.nix") ];
 
@@ -28,10 +28,9 @@ in
         wants = [ "network-online.target" ];
         after = [ "network-online.target" ];
         serviceConfig = {
-          Restart = "always";
-          RestartSec = "10s";
-          StandardOutput = "journal+console";
-          StandardError = "journal+console";
+          RestartSec = lib.mkForce "10s";
+          StandardOutput = lib.mkForce "journal+console";
+          StandardError = lib.mkForce "journal+console";
         };
       };
 
