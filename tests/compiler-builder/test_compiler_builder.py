@@ -5,7 +5,6 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -152,12 +151,13 @@ def run_block_text(
     block: str,
     replacements: dict[str, str] | None = None,
     *,
+    cwd: Path = ROOT,
     out_path: Path | None = None,
     extra_env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess:
     for token, value in (replacements or {}).items():
         block = block.replace(token, value)
-    return run_bash(block, out_path=out_path, extra_env=extra_env)
+    return run_bash(block, cwd=cwd, out_path=out_path, extra_env=extra_env)
 
 
 def run_settings(
@@ -420,14 +420,23 @@ class CompilerBuilderTests(unittest.TestCase):
 
     # INVENTORY: checks.1.6
     def test_default_has_no_output_of_its_own(self):
-        for line in nix_block("check-default").splitlines():
-            stripped = line.strip()
-            if not stripped or stripped == "touch $out":
-                continue
-            self.assertRegex(
-                stripped,
-                r"^echo \$\{checks\.[a-z-]+\} >/dev/null$",
+        block = nix_block("check-default")
+        replacements = {
+            f"${{checks.{name}}}": f"/nonexistent/{name}" for name in ALL_CHECKS
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            output = work / "out"
+            result = run_block_text(
+                block,
+                replacements,
+                cwd=work,
+                out_path=output,
             )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, "")
+            self.assertEqual(output.read_bytes(), b"")
+            self.assertEqual(sorted(path.name for path in work.iterdir()), ["out"])
 
     # INVENTORY: checks.2.1
     def test_settings_eval_accepts_non_empty_values(self):

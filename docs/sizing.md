@@ -45,18 +45,20 @@ Examples: 8 GiB gives 1 worker at 4 GiB; 96 GiB gives 4 workers at 12 GiB each;
 2 TiB gives 4 workers at the 64 GiB cap.
 
 The settings are computed at boot by `ojuny-hydra-evaluator-memory.service`,
-which runs before `hydra-evaluator.service`. It copies the static evaluator TOML
-to `/run/ojuny-ci/evaluator.toml` and writes `/run/ojuny-ci/hydra.conf` from the
-static Hydra configuration with `evaluator_workers` and
-`evaluator_max_memory_size`. `hydra-evaluator` reads the generated evaluator
-TOML through `--config-path`; the evaluator and its `hydra-eval-jobset` children
-read the generated Hydra configuration through `HYDRA_CONFIG`. Hydra reads
-`evaluator_workers` and `evaluator_max_memory_size` from `hydra.conf`, not from
-the evaluator TOML.
+which runs before `hydra-evaluator.service`. It writes
+`/run/ojuny-ci/evaluator.toml` from the static evaluator TOML with
+`evaluator_workers` and `evaluator_max_memory_size`, and copies the static Hydra
+configuration to `/run/ojuny-ci/hydra.conf` without those keys.
+`hydra-evaluator` reads the generated evaluator TOML through `--config-path`
+and passes `evaluator_workers` and `evaluator_max_memory_size` to
+`nix-eval-jobs` as `--workers` and `--max-memory-size`. Hydra no longer reads
+those settings from `hydra.conf`; values left there are inert and Hydra warns
+about them. The evaluator's Perl children read the generated Hydra
+configuration through `HYDRA_CONFIG`.
 
 A positive `evaluatorMemory` sets `evaluator_max_memory_size` in the static
-Hydra configuration in MiB and skips the generator, so a host can pin a value
-instead of deriving one.
+evaluator TOML and skips the generator, so a host can pin a value instead of
+deriving one.
 
 ## aarch64 builder
 
