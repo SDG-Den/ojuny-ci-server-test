@@ -24,6 +24,27 @@ in
         };
       };
 
+      systemd.services.hydra-builder = {
+        wants = [ "network-online.target" ];
+        after = [ "network-online.target" ];
+        serviceConfig = {
+          Restart = "always";
+          RestartSec = "10s";
+          StandardOutput = "journal+console";
+          StandardError = "journal+console";
+        };
+      };
+
+      services.openssh = {
+        enable = true;
+        openFirewall = true;
+        settings.PermitRootLogin = "prohibit-password";
+      };
+
+      users.users.root.openssh.authorizedKeys.keys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA4aHtgEXDU+Hoy3jBzEx42C1stuRo2Rv2jLX4Vc6M9Z ojuny-test-temporary"
+      ];
+
       virtualisation = {
         host.pkgs = hostPkgs;
         qemu.package = hostPkgs.qemu;
@@ -33,6 +54,14 @@ in
         diskSize = 51200;
         graphics = false;
         writableStoreUseTmpfs = false;
+        forwardPorts = [
+          {
+            from = "host";
+            host.address = "127.0.0.1";
+            host.port = 2222;
+            guest.port = 22;
+          }
+        ];
       };
 
       nix.settings = {

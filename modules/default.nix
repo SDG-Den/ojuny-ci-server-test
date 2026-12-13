@@ -21,6 +21,7 @@
       ../nixos/nix-connect.nix
       ../nixos/web-gui.nix
       ../nixos/store-heal.nix
+      ../nixos/maintenance.nix
       inputs.nix-cache-discovery.nixosModules.default
       inputs.nix-connect.nixosModules.default
       inputs.nix-web-gui.nixosModules.default

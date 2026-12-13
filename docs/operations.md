@@ -99,6 +99,21 @@ $ sudo ojuny-store-verify
 
 Run it during maintenance, not during an activation.
 
+## Maintenance mode
+
+`ojuny-ci-maintenance` stops the evaluator, queue runner, local builder and
+aarch64 builder VM so store work can run without builds or evaluations:
+
+```console
+$ sudo ojuny-ci-maintenance on
+$ sudo ojuny-store-verify
+$ sudo ojuny-ci-maintenance off
+```
+
+Check the current state with `ojuny-ci-maintenance status`. The marker lives in
+`/run/ojuny-ci/maintenance`, so a reboot returns the server to normal
+operation. The Hydra web interface stays up while maintenance mode is on.
+
 ## Queue maintenance
 
 `ojuny-hydra-queue-reaper.timer` runs hourly. It cancels builds that have been

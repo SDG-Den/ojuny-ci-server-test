@@ -126,6 +126,9 @@ in
     # @option widget = "switch"; label = "aarch64 jobs"; group = "Systems"; description = "Create the aarch64 jobsets and run the aarch64 builder VM. Leave off for the first generation on a host that has not run binfmt yet.";
     ci.jobs.systems.aarch64.enable = true;
 
+    # The guest handles aarch64. Keep the host on the native and 32-bit x86 systems.
+    ci.builder.systems = [ "x86_64-linux" "i686-linux" ];
+
     # @option widget = "switch"; label = "Build"; group = "Targets"; description = "The aggregate of every package and system toplevel.";
     ci.jobs.build.enable = true;
 
