@@ -1,8 +1,9 @@
-/* @menu
-   displayname = "Jobs";
-   icon = "view-list-symbolic";
-   order = 70;
-   description = "Declarative CI targets";
+/*
+  @menu
+  displayname = "Jobs";
+  icon = "view-list-symbolic";
+  order = 70;
+  description = "Declarative CI targets";
 */
 
 {
@@ -119,43 +120,43 @@ in
   };
 
   config = {
-    /* @option widget = "switch"; label = "x86_64 jobs"; group = "Systems"; description = "Create the x86_64 jobsets for every enabled target. Turn off to build only aarch64."; */
+    # @option widget = "switch"; label = "x86_64 jobs"; group = "Systems"; description = "Create the x86_64 jobsets for every enabled target. Turn off to build only aarch64.";
     ci.jobs.systems.x86_64.enable = true;
 
-    /* @option widget = "switch"; label = "aarch64 jobs"; group = "Systems"; description = "Create the aarch64 jobsets and run the aarch64 builder VM. Leave off for the first generation on a host that has not run binfmt yet."; */
-    ci.jobs.systems.aarch64.enable = false;
+    # @option widget = "switch"; label = "aarch64 jobs"; group = "Systems"; description = "Create the aarch64 jobsets and run the aarch64 builder VM. Leave off for the first generation on a host that has not run binfmt yet.";
+    ci.jobs.systems.aarch64.enable = true;
 
-    /* @option widget = "switch"; label = "Build"; group = "Targets"; description = "The aggregate of every package and system toplevel."; */
+    # @option widget = "switch"; label = "Build"; group = "Targets"; description = "The aggregate of every package and system toplevel.";
     ci.jobs.build.enable = true;
 
-    /* @option widget = "switch"; label = "Checks"; group = "Targets"; */
+    # @option widget = "switch"; label = "Checks"; group = "Targets";
     ci.jobs.checks.enable = true;
 
-    /* @option widget = "switch"; label = "VM tests"; group = "Targets"; */
+    # @option widget = "switch"; label = "VM tests"; group = "Targets";
     ci.jobs.vmTests.enable = true;
 
-    /* @option widget = "switch"; label = "ISO builds"; group = "Targets"; description = "Disk-heavy. Enable only when there is enough space."; */
+    # @option widget = "switch"; label = "ISO builds"; group = "Targets"; description = "Disk-heavy. Enable only when there is enough space.";
     ci.jobs.isos.enable = false;
 
-    /* @option widget = "switch"; label = "Persistent image"; group = "Targets"; */
+    # @option widget = "switch"; label = "Persistent image"; group = "Targets";
     ci.jobs.persistentImage.enable = false;
 
-    /* @option widget = "switch"; label = "Reproducibility"; group = "Targets"; */
+    # @option widget = "switch"; label = "Reproducibility"; group = "Targets";
     ci.jobs.reproducibility.enable = false;
 
-    /* @option widget = "switch"; label = "Acceptance"; group = "Targets"; description = "Requires KVM."; */
+    # @option widget = "switch"; label = "Acceptance"; group = "Targets"; description = "Requires KVM.";
     ci.jobs.acceptance.enable = false;
 
-    /* @option widget = "switch"; label = "Install report"; group = "Targets"; */
+    # @option widget = "switch"; label = "Install report"; group = "Targets";
     ci.jobs.installReport.enable = true;
 
-    /* @option widget = "switch"; label = "Use ci target directories"; group = "Targets"; description = "Point standard and extra jobsets at ?dir=ci/<target>. Turn off only for a repository that has not been migrated."; */
+    # @option widget = "switch"; label = "Use ci target directories"; group = "Targets"; description = "Point standard and extra jobsets at ?dir=ci/<target>. Turn off only for a repository that has not been migrated.";
     ci.jobs.useCiTargets = true;
 
-    /* @option widget = "table-list"; label = "Disabled repositories"; columns = [ "name" ]; columnTypes = [ "str" ]; addLabel = "Disable repository"; group = "Repositories"; description = "Repository names filtered out of every target. The standard list keeps the entry, so it returns when the repository has a flake."; */
+    # @option widget = "table-list"; label = "Disabled repositories"; columns = [ "name" ]; columnTypes = [ "str" ]; addLabel = "Disable repository"; group = "Repositories"; description = "Repository names filtered out of every target. The standard list keeps the entry, so it returns when the repository has a flake.";
     ci.jobs.disabledRepositories = [ "ojuny-pentest-server" ];
 
-    /* @option widget = "table-list"; label = "Extra repositories"; columns = [ "name" "url" "ref" "dir" "groups" ]; columnTypes = [ "str" "str" "str" "str" "str" ]; addLabel = "Add repository"; group = "Repositories"; description = "Full flake ref or git URL. The ref is appended to github:, gitlab: and sourcehut: refs and passed as ?ref= otherwise. The dir selects a subdirectory flake. Groups are space-separated targets."; */
+    # @option widget = "table-list"; label = "Extra repositories"; columns = [ "name" "url" "ref" "dir" "groups" ]; columnTypes = [ "str" "str" "str" "str" "str" ]; addLabel = "Add repository"; group = "Repositories"; description = "Full flake ref or git URL. The ref is appended to github:, gitlab: and sourcehut: refs and passed as ?ref= otherwise. The dir selects a subdirectory flake. Groups are space-separated targets.";
     ci.jobs.extraRepositories = [ ];
 
     systemd.services.ojuny-ci-jobsets = lib.mkIf config.ci.hydra.enable {
