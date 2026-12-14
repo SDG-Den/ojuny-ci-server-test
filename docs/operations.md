@@ -101,8 +101,10 @@ Run it during maintenance, not during an activation.
 
 ## Maintenance mode
 
-`ojuny-ci-maintenance` stops the evaluator, queue runner, local builder and
-aarch64 builder VM so store work can run without builds or evaluations:
+`ojuny-ci-maintenance` stops the evaluator, queue runner and its socket units,
+local builder, aarch64 builder VM, automatic Nix GC, and the store heal and
+verify timers so store work can run without builds, evaluations, garbage
+collection or overlapping store checks:
 
 ```console
 $ sudo ojuny-ci-maintenance on
