@@ -130,6 +130,7 @@ in
         settings = {
           maxOutputSize = config.ci.hydra.maxOutputSize;
           maxSilentTime = 14400;
+          maxUnsupportedTimeInS = 600;
           machineFreeFn = if config.ci.builder.maxJobs > 0 then "DynamicWithMaxJobLimit" else "Dynamic";
         };
       };
