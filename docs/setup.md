@@ -15,10 +15,31 @@ Fork the repository, then run the setup app on the target:
 $ nix run .#setup
 ```
 
-The app clones the fork to `repos/nix-flake`, generates the hardware module,
+Pass the branch of your fork with `--branch NAME`, `-b NAME` or `OJUNY_BRANCH`:
+
+```console
+$ OJUNY_BRANCH=my-fork-branch nix run .#setup
+```
+
+Without one, the app lists the branches in the fork and prompts. An unreachable
+URL lists nothing and the prompt still accepts a branch typed by hand:
+
+```console
+
+Branches in your fork:
+  main
+  my-fork-branch
+Branch of your fork [repository default]:
+```
+
+Enter a listed name or any other branch name; empty keeps the repository's
+default branch, and an invalid branch name aborts with exit status 2.
+
+The app clones that branch to `repos/nix-flake`, generates the hardware module,
 writes the account page with the password hash and SSH keys, sets the hostname
-and repository path, seeds the nix-connect registration, and offers a rebuild
-and reboot. `ci.adminUser` is derived from the account page.
+and repository path, writes the clone's current branch as
+`ci.nixConnect.registration.branch` alongside the fork URL and host, and offers a
+rebuild and reboot. `ci.adminUser` is derived from the account page.
 
 ## Deployment applets
 
