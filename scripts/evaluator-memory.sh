@@ -13,6 +13,18 @@ if [ -z "$mem_total_kib" ]; then
   exit 1
 fi
 
+max_concurrent_evals="$(awk -F= '/^[[:space:]]*max_concurrent_evals[[:space:]]*=/ { value=$2; gsub(/[[:space:]]/, "", value); print value; exit }' "$static_evaluator")"
+case "$max_concurrent_evals" in
+  ''|*[!0-9]*)
+    echo "evaluator-memory: max_concurrent_evals must be a positive integer in $static_evaluator" >&2
+    exit 1
+    ;;
+esac
+if [ "$max_concurrent_evals" -lt 1 ]; then
+  echo "evaluator-memory: max_concurrent_evals must be a positive integer in $static_evaluator" >&2
+  exit 1
+fi
+
 mem_total_mib=$((mem_total_kib / 1024))
 
 workers=$((mem_total_mib / (16 * 1024)))
@@ -24,10 +36,7 @@ if [ "$workers" -gt 4 ]; then
 fi
 
 total_mib=$((mem_total_mib / 2))
-per_worker_mib=$((total_mib / workers))
-if [ "$per_worker_mib" -lt $((4 * 1024)) ]; then
-  per_worker_mib=$((4 * 1024))
-fi
+per_worker_mib=$((total_mib / (workers * max_concurrent_evals)))
 if [ "$per_worker_mib" -gt $((64 * 1024)) ]; then
   per_worker_mib=$((64 * 1024))
 fi

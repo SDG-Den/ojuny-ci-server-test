@@ -37,8 +37,30 @@ check() {
   test "$(grep -c 'evaluator_max_memory_size' "$tmp/hydra.conf")" -eq 0
 }
 
-check $((8 * 1024 * 1024)) 1 4096
-check $((96 * 1024 * 1024)) 4 12288
+check_failure() {
+  local label="$1"
+  local static_content="$2"
+
+  printf '%b' "$static_content" > "$tmp/static-evaluator-bad.toml"
+  printf 'MemTotal: %s kB\n' $((96 * 1024 * 1024)) > "$tmp/meminfo"
+
+  if MEMINFO_FILE="$tmp/meminfo" \
+    STATIC_EVALUATOR_TOML="$tmp/static-evaluator-bad.toml" \
+    STATIC_HYDRA_CONF="$static_hydra" \
+    OUTPUT_EVALUATOR_TOML="$tmp/evaluator-bad.toml" \
+    OUTPUT_HYDRA_CONF="$tmp/hydra-bad.conf" \
+    "$script" >/dev/null 2>&1; then
+    echo "expected failure for $label" >&2
+    exit 1
+  fi
+}
+
+check $((8 * 1024 * 1024)) 1 1024
+check $((96 * 1024 * 1024)) 4 3072
 check $((2 * 1024 * 1024 * 1024)) 4 65536
+
+check_failure "missing max_concurrent_evals" 'roots_dir = /nix/var/nix/gcroots/hydra\n'
+check_failure "invalid max_concurrent_evals" 'max_concurrent_evals = nope\nroots_dir = /nix/var/nix/gcroots/hydra\n'
+check_failure "zero max_concurrent_evals" 'max_concurrent_evals = 0\nroots_dir = /nix/var/nix/gcroots/hydra\n'
 
 echo "evaluator-memory: ok"

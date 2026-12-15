@@ -33,16 +33,20 @@ graphical VM and is the heaviest single job.
 ## Evaluator memory
 
 `ci.hydra.evaluatorMemory = 0` is the default and derives the per-worker limit
-from `MemTotal`:
+from `MemTotal` and `max_concurrent_evals`:
 
 ```
 totalBudget = MemTotal / 2
 workers     = clamp(1, 4, floor(MemTotal / 16 GiB))
-perWorker   = clamp(4 GiB, 64 GiB, totalBudget / workers)
+perWorker   = min(64 GiB, totalBudget / (workers * max_concurrent_evals))
 ```
 
-Examples: 8 GiB gives 1 worker at 4 GiB; 96 GiB gives 4 workers at 12 GiB each;
-2 TiB gives 4 workers at the 64 GiB cap.
+`max_concurrent_evals` is read from the static evaluator TOML. The derived
+budget accounts for every evaluation that can run at once, so
+`workers * max_concurrent_evals * perWorker` stays within `totalBudget`.
+
+Examples with `max_concurrent_evals = 4`: 8 GiB gives 1 worker at 1 GiB; 96 GiB
+gives 4 workers at 3 GiB each; 2 TiB gives 4 workers at the 64 GiB cap.
 
 The settings are computed at boot by `ojuny-hydra-evaluator-memory.service`,
 which runs before `hydra-evaluator.service`. It writes

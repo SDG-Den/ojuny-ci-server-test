@@ -1491,6 +1491,7 @@ let
       && cfg.systemd.services.hydra-evaluator.environment.HYDRA_CONFIG == "/run/ojuny-ci/hydra.conf"
       && lib.hasInfix "/run/ojuny-ci/evaluator.toml" cfg.systemd.services.hydra-evaluator.serviceConfig.ExecStart
       && lib.hasInfix "evaluator_workers = " (readRoot "scripts/evaluator-memory.sh")
+      && lib.hasInfix "max_concurrent_evals" (readRoot "scripts/evaluator-memory.sh")
       && lib.hasInfix "OUTPUT_EVALUATOR_TOML" (readRoot "scripts/evaluator-memory.sh");
 
     # INVENTORY: hydra.5.2

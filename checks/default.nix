@@ -221,6 +221,8 @@ let
             *) echo "hydra-evaluator ExecStopPost must read /run/ojuny-ci/evaluator.toml" >&2; exit 1 ;;
           esac
 
+          grep -Fq 'max_concurrent_evals' ${root}/scripts/evaluator-memory.sh
+
           generated=$(mktemp -d)
           printf 'MemTotal: %s kB\n' $((96 * 1024 * 1024)) > "$generated/meminfo"
           MEMINFO_FILE="$generated/meminfo" \
@@ -230,7 +232,7 @@ let
             OUTPUT_HYDRA_CONF="$generated/hydra.conf" \
             ${configuration.systemd.services.ojuny-hydra-evaluator-memory.serviceConfig.ExecStart}
           grep -qx 'evaluator_workers = 4' "$generated/evaluator.toml"
-          grep -qx 'evaluator_max_memory_size = 12288' "$generated/evaluator.toml"
+          grep -qx 'evaluator_max_memory_size = 3072' "$generated/evaluator.toml"
           if grep -qE '^[[:space:]]*(evaluator_workers|evaluator_max_memory_size)[[:space:]]*=' "$generated/hydra.conf"; then
             echo "derived evaluator settings must be in evaluator.toml, not hydra.conf" >&2
             exit 1
