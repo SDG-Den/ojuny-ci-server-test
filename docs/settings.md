@@ -89,9 +89,11 @@ persistentImage, reproducibility, acceptance and installReport.
 - `ci.hydra.minimumDiskFree` and `ci.hydra.minimumDiskFreeEvaluator` stop the
   queue runner and evaluator when the store is low.
 - `ci.hydra.evaluatorMemory = 0` derives the evaluator worker count and
-  per-worker memory from `MemTotal` at boot. A positive value in MiB sets
-  `evaluator_max_memory_size` in the evaluator TOML and skips the derivation.
-  The generated files are under `/run/ojuny-ci`; see `docs/sizing.md`.
+  per-worker memory from `MemTotal` and `max_concurrent_evals` at boot, keeping
+  the combined budget across concurrent evaluations within half of `MemTotal`.
+  A positive value in MiB sets `evaluator_max_memory_size` in the evaluator
+  TOML and skips the derivation. The generated files are under `/run/ojuny-ci`;
+  see `docs/sizing.md`.
 - The Builder page sets `ci.builder.maxJobs = 0` for dynamic PSI scheduling, or
   a positive cap for `DynamicWithMaxJobLimit`.
 - `ci.builder.buildCores = 0` gives every build all local cores.
