@@ -2030,8 +2030,7 @@ let
 
     # INVENTORY: builders.3.5
     "builders.3.5" =
-      cfg.ci.builder.maxJobs == 0
-      && cfg.services.hydra.queueRunner.settings.machineFreeFn == "Dynamic";
+      cfg.ci.builder.maxJobs == 0 && cfg.services.hydra.queueRunner.settings.machineFreeFn == "Dynamic";
 
     # INVENTORY: builders.3.6
     "builders.3.6" =

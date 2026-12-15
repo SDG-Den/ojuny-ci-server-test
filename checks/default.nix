@@ -300,16 +300,12 @@ let
           }" = "0"
           test "${builder.services.hydra-builder.queueRunnerAddr}" = "http://10.0.2.2:50051"
           test "${builder.virtualisation.host.pkgs.stdenv.hostPlatform.system}" = "x86_64-linux"
-          test "${
-            if builder.virtualisation.writableStoreUseTmpfs then "1" else "0"
-          }" = "0"
+          test "${if builder.virtualisation.writableStoreUseTmpfs then "1" else "0"}" = "0"
           test -n "${builtins.unsafeDiscardStringContext builder.system.build.vm.drvPath}"
           test "${configuration.services.hydra.queueRunner.grpc.address}" = "127.0.0.1"
           test "${configuration.services.hydra-builder.queueRunnerAddr}" = "http://127.0.0.1:50051"
           test "${builtins.concatStringsSep " " configuration.services.hydra-builder.settings.systems}" = "x86_64-linux"
-          test "${
-            if builderHost.services.hydra-builder.settings.systems == null then "1" else "0"
-          }" = "1"
+          test "${if builderHost.services.hydra-builder.settings.systems == null then "1" else "0"}" = "1"
           test "${builtins.concatStringsSep " " configuration.boot.binfmt.emulatedSystems}" = "aarch64-linux"
           test "${
             if builtins.hasAttr "aarch64-linux" configuration.boot.binfmt.registrations then "1" else "0"
@@ -317,9 +313,7 @@ let
           test "${
             if builtins.elem "aarch64-linux" configuration.nix.settings.extra-platforms then "1" else "0"
           }" = "1"
-          test "${
-            if configuration.systemd.services ? ci-aarch64-builder then "1" else "0"
-          }" = "0"
+          test "${if configuration.systemd.services ? ci-aarch64-builder then "1" else "0"}" = "0"
           test "${
             if builtins.elem "multi-user.target" builderHost.systemd.services.ci-aarch64-builder.wantedBy then
               "1"
@@ -327,15 +321,11 @@ let
               "0"
           }" = "1"
           test "${builtins.concatStringsSep " " builderHost.systemd.services.ci-aarch64-builder.wants}" = "network-online.target"
-          case " ${
-            builtins.concatStringsSep " " builderHost.systemd.services.ci-aarch64-builder.after
-          } " in
+          case " ${builtins.concatStringsSep " " builderHost.systemd.services.ci-aarch64-builder.after} " in
             *" network-online.target "*) ;;
             *) echo "the aarch64 builder unit must start after the network" >&2; exit 1 ;;
           esac
-          case " ${
-            builtins.concatStringsSep " " builderHost.systemd.services.ci-aarch64-builder.after
-          } " in
+          case " ${builtins.concatStringsSep " " builderHost.systemd.services.ci-aarch64-builder.after} " in
             *" hydra-queue-runner.service "*) ;;
             *) echo "the aarch64 builder unit must start after the queue runner" >&2; exit 1 ;;
           esac
@@ -344,15 +334,11 @@ let
           test "${builderHost.systemd.services.ci-aarch64-builder.serviceConfig.StateDirectory}" = "ci-aarch64-builder"
           test "${builderHost.systemd.services.ci-aarch64-builder.serviceConfig.StateDirectoryMode}" = "0750"
           test "${builderHost.systemd.services.ci-aarch64-builder.serviceConfig.Restart}" = "always"
-          test "${
-            builtins.concatStringsSep " " builderHost.systemd.services.ci-aarch64-builder.serviceConfig.Environment
-          }" = "NIX_DISK_IMAGE=/var/lib/ci-aarch64-builder/nixos.qcow2"
+          test "${builtins.concatStringsSep " " builderHost.systemd.services.ci-aarch64-builder.serviceConfig.Environment}" = "NIX_DISK_IMAGE=/var/lib/ci-aarch64-builder/nixos.qcow2"
           test "${builderHost.systemd.services.ci-aarch64-builder.serviceConfig.CPUQuota}" = "400%"
           test "${builderHost.systemd.services.ci-aarch64-builder.serviceConfig.MemoryMax}" = "9216M"
           test "${toString builderHost.systemd.services.ci-aarch64-builder.serviceConfig.Nice}" = "10"
-          case "${
-            builtins.unsafeDiscardStringContext builderHost.systemd.services.ci-aarch64-builder.serviceConfig.ExecStart
-          }" in
+          case "${builtins.unsafeDiscardStringContext builderHost.systemd.services.ci-aarch64-builder.serviceConfig.ExecStart}" in
             *"/bin/run-ci-aarch64-builder-vm") ;;
             *) echo "the aarch64 builder systemd unit does not run the generated VM" >&2; exit 1 ;;
           esac
