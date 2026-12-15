@@ -1491,6 +1491,7 @@ let
       && cfg.systemd.services.hydra-evaluator.environment.HYDRA_CONFIG == "/run/ojuny-ci/hydra.conf"
       && lib.hasInfix "/run/ojuny-ci/evaluator.toml" cfg.systemd.services.hydra-evaluator.serviceConfig.ExecStart
       && lib.hasInfix "evaluator_workers = " (readRoot "scripts/evaluator-memory.sh")
+      && lib.hasInfix "max_concurrent_evals" (readRoot "scripts/evaluator-memory.sh")
       && lib.hasInfix "OUTPUT_EVALUATOR_TOML" (readRoot "scripts/evaluator-memory.sh");
 
     # INVENTORY: hydra.5.2
@@ -2029,8 +2030,7 @@ let
 
     # INVENTORY: builders.3.5
     "builders.3.5" =
-      cfg.ci.builder.maxJobs == 0
-      && cfg.services.hydra.queueRunner.settings.machineFreeFn == "Dynamic";
+      cfg.ci.builder.maxJobs == 0 && cfg.services.hydra.queueRunner.settings.machineFreeFn == "Dynamic";
 
     # INVENTORY: builders.3.6
     "builders.3.6" =
