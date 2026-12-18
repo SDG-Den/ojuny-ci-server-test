@@ -120,7 +120,10 @@ in
       maxSpareServers = 3;
       minSpareServers = 2;
 
-      evaluatorSettings = lib.mkIf (config.ci.hydra.evaluatorMemory > 0) {
+      evaluatorSettings = {
+        allow_import_from_derivation = true;
+      }
+      // lib.optionalAttrs (config.ci.hydra.evaluatorMemory > 0) {
         evaluator_max_memory_size = config.ci.hydra.evaluatorMemory;
       };
 

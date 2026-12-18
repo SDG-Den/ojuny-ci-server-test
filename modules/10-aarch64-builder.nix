@@ -50,7 +50,11 @@ in
           "nix-command"
           "flakes"
         ];
+        require-sigs = false;
       };
+
+      boot.kernel.sysctl."fs.file-max" = 2097152;
+      systemd.settings.Manager.DefaultLimitNOFILE = 524288;
 
       nix.gc = {
         automatic = true;
