@@ -180,7 +180,8 @@ let
       test "${
         if configuration.systemd.timers.nix-store-heal.timerConfig.Persistent or false then "1" else "0"
       }" = "0"
-      ${pkgs.gnugrep}/bin/grep -Fq -- "find /nix/store -maxdepth 1 -name '*.drv' -size 0" ${root}/nixos/store-heal.nix
+      ${pkgs.gnugrep}/bin/grep -Fq -- "find /nix/store -maxdepth 1 -type f -size 0" ${root}/nixos/store-heal.nix
+      ${pkgs.gnugrep}/bin/grep -Fq -- "EvaluationErrors" ${root}/nixos/store-heal.nix
       ${pkgs.gnugrep}/bin/grep -Fq -- "nix-store --query --roots" ${root}/nixos/store-heal.nix
       ${pkgs.gnugrep}/bin/grep -Fq -- "status=2" ${root}/nixos/store-heal.nix
       test "${configuration.systemd.timers.nix-store-verify.timerConfig.OnCalendar}" = "daily"
@@ -232,7 +233,9 @@ let
             OUTPUT_HYDRA_CONF="$generated/hydra.conf" \
             ${configuration.systemd.services.ojuny-hydra-evaluator-memory.serviceConfig.ExecStart}
           grep -qx 'evaluator_workers = 4' "$generated/evaluator.toml"
-          grep -qx 'evaluator_max_memory_size = 3072' "$generated/evaluator.toml"
+          grep -qx 'evaluator_max_memory_size = 12288' "$generated/evaluator.toml"
+          grep -qx 'allow_import_from_derivation = true' "$generated/evaluator.toml"
+          grep -qx 'max_concurrent_evals = 1' "$generated/evaluator.toml"
           if grep -qE '^[[:space:]]*(evaluator_workers|evaluator_max_memory_size)[[:space:]]*=' "$generated/hydra.conf"; then
             echo "derived evaluator settings must be in evaluator.toml, not hydra.conf" >&2
             exit 1
@@ -255,6 +258,7 @@ let
           builtins.elem package.name [
             "ojuny-hydra-queue-reaper"
             "ojuny-hydra-force-eval"
+            "ojuny-hydra-force-all"
             "ojuny-hydra-queue-health"
           ]
         ) configuration.environment.systemPackages;
@@ -283,6 +287,9 @@ let
         ${pkgs.gnugrep}/bin/grep -Fq -- "isCurrent = 0" ${root}/nixos/hydra-queue.nix
         ${pkgs.gnugrep}/bin/grep -Fq -- "buildStatus = 4" ${root}/nixos/hydra-queue.nix
         ${pkgs.gnugrep}/bin/grep -Fq -- "forceEval = true" ${root}/nixos/hydra-queue.nix
+        ${pkgs.gnugrep}/bin/grep -Fq -- "ojuny-hydra-force-all" ${root}/nixos/hydra-queue.nix
+        ${pkgs.gnugrep}/bin/grep -Fq -- "isCachedBuild = 0" ${root}/nixos/hydra-queue.nix
+        ${pkgs.gnugrep}/bin/grep -Fq -- "FailedPaths" ${root}/nixos/hydra-queue.nix
         ${pkgs.gnugrep}/bin/grep -Fq -- "* 3600" ${root}/nixos/hydra-queue.nix
         ${pkgs.gnugrep}/bin/grep -Fq -- "stale queued builds" ${root}/nixos/hydra-queue.nix
         touch $out

@@ -43,10 +43,15 @@ perWorker   = min(64 GiB, totalBudget / (workers * max_concurrent_evals))
 
 `max_concurrent_evals` is read from the static evaluator TOML. The derived
 budget accounts for every evaluation that can run at once, so
-`workers * max_concurrent_evals * perWorker` stays within `totalBudget`.
+`workers * max_concurrent_evals * perWorker` stays within `totalBudget`. This
+server pins `max_concurrent_evals = 1` in `evaluatorSettings` so one evaluation
+can use the full derived budget instead of splitting it across concurrent
+evaluations.
 
 Examples with `max_concurrent_evals = 4`: 8 GiB gives 1 worker at 1 GiB; 96 GiB
-gives 4 workers at 3 GiB each; 2 TiB gives 4 workers at the 64 GiB cap.
+gives 4 workers at 3 GiB each; 2 TiB gives 4 workers at the 64 GiB cap. With
+`max_concurrent_evals = 1`, 96 GiB gives 4 workers at 12 GiB each and a 48 GiB
+per-evaluation budget.
 
 The settings are computed at boot by `ojuny-hydra-evaluator-memory.service`,
 which runs before `hydra-evaluator.service`. It writes

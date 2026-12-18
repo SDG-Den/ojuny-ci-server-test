@@ -82,6 +82,65 @@ SQL
     '';
   };
 
+  force-all = pkgs.writeShellApplication {
+    name = "ojuny-hydra-force-all";
+    runtimeInputs = [ pkgs.postgresql ];
+    text = ''
+      set -euo pipefail
+
+      psql -d hydra -v ON_ERROR_STOP=1 <<'SQL'
+      BEGIN;
+      CREATE TEMP TABLE failed_builds ON COMMIT DROP AS
+      SELECT b.id
+      FROM Builds b
+      WHERE b.isCurrent = 1
+        AND b.finished = 1
+        AND b.buildStatus IS DISTINCT FROM 0;
+
+      UPDATE JobsetEvals
+      SET nrsucceeded = NULL
+      WHERE id IN (
+        SELECT DISTINCT m.eval
+        FROM JobsetEvalMembers m
+        JOIN failed_builds f ON f.id = m.build
+      );
+
+      DELETE FROM FailedPaths
+      WHERE path IN (
+        SELECT bo.path
+        FROM BuildOutputs bo
+        JOIN failed_builds f ON f.id = bo.build
+        WHERE bo.path IS NOT NULL
+        UNION
+        SELECT bso.path
+        FROM BuildStepOutputs bso
+        JOIN BuildSteps bs ON bs.build = bso.build AND bs.stepnr = bso.stepnr
+        JOIN failed_builds f ON f.id = bs.build
+        WHERE bso.path IS NOT NULL
+      );
+
+      WITH restarted AS (
+        UPDATE Builds
+        SET finished = 0,
+            isCachedBuild = 0
+        WHERE id IN (SELECT id FROM failed_builds)
+        RETURNING id
+      ),
+      forced AS (
+        UPDATE Jobsets
+        SET triggerTime = extract(epoch FROM now())::bigint,
+            forceEval = true
+        WHERE project = 'ojuny'
+        RETURNING id
+      )
+      SELECT
+        (SELECT count(*) FROM restarted) AS restarted_builds,
+        (SELECT count(*) FROM forced) AS forced_jobsets;
+      COMMIT;
+      SQL
+    '';
+  };
+
   health = pkgs.writeShellApplication {
     name = "ojuny-hydra-queue-health";
     runtimeInputs = [ pkgs.postgresql ];
@@ -118,6 +177,7 @@ in
     environment.systemPackages = [
       reaper
       force-eval
+      force-all
       health
     ];
 
