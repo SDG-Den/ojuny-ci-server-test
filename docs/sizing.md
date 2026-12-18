@@ -137,6 +137,11 @@ The guest store is an overlay of the host store with the writable upper layer
 on the guest disk image, not in tmpfs. Daily Nix GC removes paths older than
 seven days. The disk image is `/var/lib/ci-aarch64-builder/nixos.qcow2`.
 
+The guest services the QEMU `i6300esb` watchdog with `RuntimeWatchdogSec = 1min`
+and reboots on a panic. The host `ojuny-aarch64-builder-health.timer` restarts
+the VM unit when Hydra has no `aarch64-linux` machine registered for ten minutes,
+after a five minute startup grace period.
+
 Do not enable aarch64 target jobs until the builder is online. Each job name
 includes the system, so x86_64 and aarch64 are separate jobs.
 

@@ -188,6 +188,13 @@ a guest. Builds are therefore much slower than the x86_64 builder. The systemd
 unit caps the VM at four CPUs, 9 GiB of memory and `Nice = 10` so Hydra and the
 x86_64 builder keep the rest of the host.
 
+The guest loads the QEMU `i6300esb` watchdog and services it with systemd
+`RuntimeWatchdogSec = 1min`, so a hung guest kernel or systemd reboots the VM.
+The host also runs `ojuny-aarch64-builder-health.timer`; it checks the Hydra
+`/machines` page after a five minute startup grace period and restarts
+`ci-aarch64-builder.service` if no `aarch64-linux` machine has been registered
+for ten minutes.
+
 The x86_64 host builds the aarch64 VM closure once through QEMU user emulation.
 `boot.binfmt.emulatedSystems = [ "aarch64-linux" ]` is always configured, and it
 registers the emulator and adds the extra platform to Nix. `ci.jobs.systems.aarch64.enable`
@@ -241,6 +248,7 @@ $ journalctl -u nix-connect
 - `systemctl status hydra-queue-runner`
 - `systemctl status hydra-builder`
 - `systemctl status ci-aarch64-builder`
+- `systemctl status ojuny-aarch64-builder-health.timer`
 - `systemctl status nix-cache-discovery`
 - `systemctl status ojuny-ci-jobsets`
 - `systemctl status ojuny-hydra-queue-reaper.timer`

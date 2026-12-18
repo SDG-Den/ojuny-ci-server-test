@@ -308,6 +308,12 @@ let
           test "${builder.services.hydra-builder.queueRunnerAddr}" = "http://10.0.2.2:50051"
           test "${builder.virtualisation.host.pkgs.stdenv.hostPlatform.system}" = "x86_64-linux"
           test "${if builder.virtualisation.writableStoreUseTmpfs then "1" else "0"}" = "0"
+          test "${builder.systemd.settings.Manager.RuntimeWatchdogSec}" = "1min"
+          test "${if builtins.elem "-watchdog" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
+          test "${if builtins.elem "i6300esb" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
+          test "${if builtins.elem "-watchdog-action" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
+          test "${if builtins.elem "reset" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
+          test "${if builtins.elem "i6300esb" builder.boot.kernelModules then "1" else "0"}" = "1"
           test -n "${builtins.unsafeDiscardStringContext builder.system.build.vm.drvPath}"
           test "${configuration.services.hydra.queueRunner.grpc.address}" = "127.0.0.1"
           test "${configuration.services.hydra-builder.queueRunnerAddr}" = "http://127.0.0.1:50051"
@@ -349,6 +355,14 @@ let
             *"/bin/run-ci-aarch64-builder-vm") ;;
             *) echo "the aarch64 builder systemd unit does not run the generated VM" >&2; exit 1 ;;
           esac
+          test -n "${builderHost.systemd.services.ojuny-aarch64-builder-health.serviceConfig.ExecStart}"
+          test "${builderHost.systemd.timers.ojuny-aarch64-builder-health.timerConfig.OnUnitActiveSec}" = "5min"
+          test "${
+            if builtins.elem "timers.target" builderHost.systemd.timers.ojuny-aarch64-builder-health.wantedBy then
+              "1"
+            else
+              "0"
+          }" = "1"
           touch $out
         ''
       else
