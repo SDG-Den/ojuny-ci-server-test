@@ -39,6 +39,12 @@ in
         host.pkgs = hostPkgs;
         qemu.package = hostPkgs.qemu;
         qemu.forceAccel = false;
+        qemu.options = [
+          "-watchdog"
+          "i6300esb"
+          "-watchdog-action"
+          "reset"
+        ];
         memorySize = 8192;
         cores = 4;
         diskSize = 51200;
@@ -59,7 +65,14 @@ in
           "nix-command"
           "flakes"
         ];
+        require-sigs = false;
       };
+
+      boot.kernelModules = [ "i6300esb" ];
+      boot.kernelParams = [ "panic=10" ];
+      boot.kernel.sysctl."fs.file-max" = 2097152;
+      systemd.settings.Manager.DefaultLimitNOFILE = 524288;
+      systemd.settings.Manager.RuntimeWatchdogSec = "1min";
 
       nix.gc = {
         automatic = true;

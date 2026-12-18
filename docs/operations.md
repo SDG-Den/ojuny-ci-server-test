@@ -63,14 +63,14 @@ older than 30 days by default. Change the schedule and arguments there.
 Automatic repair is targeted, so it never hashes or locks the whole store.
 
 - `nix-store-heal.service` scans the `hydra-evaluator` and
-  `hydra-queue-runner` journals for `file is empty`, `is corrupted` and
-  `unexpected end of file` over a 24 hour window. It also scans the store
-  directly for zero-length `.drv` files. It runs every ten minutes and when
-  either Hydra unit fails. A path that no substituter has is repaired; when the
-  path is a derivation, its referrer `.drv` files are deleted with it in one
-  `nix-store --delete --ignore-liveness` call, after the matching Hydra gc roots
-  are removed. The next Hydra evaluation recreates and rebuilds it. A corrupt
-  output that is not a derivation is reported.
+  `hydra-queue-runner` journals and recent Hydra `EvaluationErrors` rows for
+  `file is empty`, `is corrupted` and `unexpected end of file`. It also scans
+  the store directly for zero-length top-level files. It runs every ten minutes
+  and when either Hydra unit fails. A path that no substituter has is repaired;
+  when the path is a derivation, its referrer `.drv` files are deleted with it
+  in one `nix-store --delete --ignore-liveness` call, after the matching Hydra
+  gc roots are removed. The next Hydra evaluation recreates and rebuilds it. A
+  corrupt output that is not a derivation is reported.
 - When a path is still alive, the service logs its roots and referrers and exits
   with status 2, so the journal shows the cause instead of the same retry.
 - `nix-store-verify.service` runs `nix-store --verify` daily. It checks the
@@ -138,6 +138,13 @@ available without a session:
 $ sudo -u hydra ojuny-hydra-force-eval checks-ojuny-template
 ```
 
+Re-evaluate every `ojuny` jobset and re-queue every current failed build for a
+rebuild:
+
+```console
+$ sudo -u hydra ojuny-hydra-force-all
+```
+
 Run the reaper by hand to clear a stale queue:
 
 ```console
@@ -198,6 +205,13 @@ a guest. Builds are therefore much slower than the x86_64 builder. The systemd
 unit caps the VM at four CPUs, 9 GiB of memory and `Nice = 10` so Hydra and the
 x86_64 builder keep the rest of the host.
 
+The guest loads the QEMU `i6300esb` watchdog and services it with systemd
+`RuntimeWatchdogSec = 1min`, so a hung guest kernel or systemd reboots the VM.
+The host also runs `ojuny-aarch64-builder-health.timer`; it checks the Hydra
+`/machines` page after a five minute startup grace period and restarts
+`ci-aarch64-builder.service` if no `aarch64-linux` machine has been registered
+for ten minutes.
+
 The x86_64 host builds the aarch64 VM closure once through QEMU user emulation.
 `boot.binfmt.emulatedSystems = [ "aarch64-linux" ]` is always configured, and it
 registers the emulator and adds the extra platform to Nix. `ci.jobs.systems.aarch64.enable`
@@ -251,6 +265,7 @@ $ journalctl -u nix-connect
 - `systemctl status hydra-queue-runner`
 - `systemctl status hydra-builder`
 - `systemctl status ci-aarch64-builder`
+- `systemctl status ojuny-aarch64-builder-health.timer`
 - `systemctl status nix-cache-discovery`
 - `systemctl status ojuny-ci-jobsets`
 - `systemctl status ojuny-hydra-queue-reaper.timer`

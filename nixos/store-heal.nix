@@ -18,6 +18,8 @@ let
       pkgs.findutils
       pkgs.gnugrep
       pkgs.coreutils
+      pkgs.postgresql
+      pkgs.util-linux
     ];
     text = ''
       set -euo pipefail
@@ -46,10 +48,19 @@ let
           | sort -u
       )
 
-      mapfile -t empty_drvs < <(find /nix/store -maxdepth 1 -name '*.drv' -size 0)
+      mapfile -t eval_paths < <(
+        runuser -u hydra -- psql -At -d hydra -c \
+          "SELECT errorMsg FROM EvaluationErrors WHERE errorMsg ~ 'file is empty|is corrupted|unexpected end of file' AND errorTime >= extract(epoch FROM now())::bigint - 7 * 86400" \
+          2>/dev/null \
+          | grep -E "file is empty|is corrupted|unexpected end of file" \
+          | grep -oE "/nix/store/[0-9a-z]{32}-[A-Za-z0-9._+?=!-]*(\.drv)?" \
+          | sort -u || true
+      )
+
+      mapfile -t empty_paths < <(find /nix/store -maxdepth 1 -type f -size 0)
 
       paths=()
-      for path in "''${journal_paths[@]}" "''${empty_drvs[@]}"; do
+      for path in "''${journal_paths[@]}" "''${eval_paths[@]}" "''${empty_paths[@]}"; do
         if [ -n "$path" ]; then
           paths+=("$path")
         fi

@@ -31,7 +31,63 @@ let
   };
 
   builderVmUnit =
-    { config, lib, ... }:
+    { config, lib, pkgs, ... }:
+    let
+      aarch64BuilderHealth = pkgs.writeShellApplication {
+        name = "ojuny-aarch64-builder-health";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.curl
+          pkgs.systemd
+        ];
+        text = ''
+          set -euo pipefail
+
+          if ! systemctl is-active --quiet ci-aarch64-builder.service; then
+            exit 0
+          fi
+
+          uptime_s="$(< /proc/uptime)"
+          uptime_s="''${uptime_s%%.*}"
+          active_us="$(systemctl show -p ActiveEnterTimestampMonotonic --value ci-aarch64-builder.service)"
+          if [[ "$active_us" =~ ^[0-9]+$ ]]; then
+            active_s=$((active_us / 1000000))
+            if (( uptime_s - active_s < 300 )); then
+              exit 0
+            fi
+          fi
+
+          if ! page="$(curl -fsS --max-time 10 "http://127.0.0.1:${toString config.ci.hydra.port}/machines")"; then
+            exit 0
+          fi
+
+          state_dir="''${RUNTIME_DIRECTORY:-/run/ojuny-aarch64-builder-health}"
+          fail_file="$state_dir/failing-since"
+
+          if [[ "$page" == *"aarch64-linux"* ]]; then
+            rm -f "$fail_file"
+            exit 0
+          fi
+
+          now="$(date +%s)"
+          if [[ ! -f "$fail_file" ]]; then
+            printf '%s\n' "$now" > "$fail_file"
+            echo "aarch64 builder is not registered with Hydra; waiting before restart"
+            exit 0
+          fi
+
+          since="$(<"$fail_file")"
+          if (( now - since < 600 )); then
+            echo "aarch64 builder is still not registered with Hydra"
+            exit 0
+          fi
+
+          systemctl restart ci-aarch64-builder.service
+          rm -f "$fail_file"
+          echo "restarted ci-aarch64-builder.service because Hydra had no aarch64-linux machine"
+        '';
+      };
+    in
     {
       systemd.services.ci-aarch64-builder = lib.mkIf config.ci.jobs.systems.aarch64.enable {
         description = "aarch64 Hydra builder VM";
@@ -67,6 +123,32 @@ let
         group = "ci-aarch64-builder";
         extraGroups = [ "kvm" ];
         home = "/var/lib/ci-aarch64-builder";
+      };
+
+      systemd.services.ojuny-aarch64-builder-health = lib.mkIf config.ci.jobs.systems.aarch64.enable {
+        description = "Restart the aarch64 builder VM when Hydra has no aarch64 machine";
+        after = [
+          "hydra-queue-runner.service"
+          "ci-aarch64-builder.service"
+        ];
+        serviceConfig = {
+          Type = "oneshot";
+          RuntimeDirectory = "ojuny-aarch64-builder-health";
+          RuntimeDirectoryPreserve = "yes";
+          ExecStart = "${aarch64BuilderHealth}/bin/ojuny-aarch64-builder-health";
+        };
+      };
+
+      systemd.timers.ojuny-aarch64-builder-health = lib.mkIf config.ci.jobs.systems.aarch64.enable {
+        description = "Check that the aarch64 builder VM is registered with Hydra";
+        wantedBy = [ "timers.target" ];
+        timerConfig = {
+          OnBootSec = "5min";
+          OnUnitActiveSec = "5min";
+          AccuracySec = "1min";
+          Persistent = false;
+          Unit = "ojuny-aarch64-builder-health.service";
+        };
       };
     };
 in

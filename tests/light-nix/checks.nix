@@ -1486,6 +1486,8 @@ let
     "hydra.5.1" =
       cfg.ci.hydra.evaluatorMemory == 0
       && !(cfg.services.hydra.evaluatorSettings ? evaluator_max_memory_size)
+      && cfg.services.hydra.evaluatorSettings.allow_import_from_derivation == true
+      && cfg.services.hydra.evaluatorSettings.max_concurrent_evals == 1
       && lib.hasAttr "ojuny-hydra-evaluator-memory" cfg.systemd.services
       && lib.elem "hydra-evaluator.service" cfg.systemd.services.ojuny-hydra-evaluator-memory.before
       && cfg.systemd.services.hydra-evaluator.environment.HYDRA_CONFIG == "/run/ojuny-ci/hydra.conf"

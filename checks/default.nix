@@ -180,7 +180,8 @@ let
       test "${
         if configuration.systemd.timers.nix-store-heal.timerConfig.Persistent or false then "1" else "0"
       }" = "0"
-      ${pkgs.gnugrep}/bin/grep -Fq -- "find /nix/store -maxdepth 1 -name '*.drv' -size 0" ${root}/nixos/store-heal.nix
+      ${pkgs.gnugrep}/bin/grep -Fq -- "find /nix/store -maxdepth 1 -type f -size 0" ${root}/nixos/store-heal.nix
+      ${pkgs.gnugrep}/bin/grep -Fq -- "EvaluationErrors" ${root}/nixos/store-heal.nix
       ${pkgs.gnugrep}/bin/grep -Fq -- "nix-store --query --roots" ${root}/nixos/store-heal.nix
       ${pkgs.gnugrep}/bin/grep -Fq -- "status=2" ${root}/nixos/store-heal.nix
       test "${configuration.systemd.timers.nix-store-verify.timerConfig.OnCalendar}" = "daily"
@@ -232,7 +233,9 @@ let
             OUTPUT_HYDRA_CONF="$generated/hydra.conf" \
             ${configuration.systemd.services.ojuny-hydra-evaluator-memory.serviceConfig.ExecStart}
           grep -qx 'evaluator_workers = 4' "$generated/evaluator.toml"
-          grep -qx 'evaluator_max_memory_size = 3072' "$generated/evaluator.toml"
+          grep -qx 'evaluator_max_memory_size = 12288' "$generated/evaluator.toml"
+          grep -qx 'allow_import_from_derivation = true' "$generated/evaluator.toml"
+          grep -qx 'max_concurrent_evals = 1' "$generated/evaluator.toml"
           if grep -qE '^[[:space:]]*(evaluator_workers|evaluator_max_memory_size)[[:space:]]*=' "$generated/hydra.conf"; then
             echo "derived evaluator settings must be in evaluator.toml, not hydra.conf" >&2
             exit 1
@@ -255,6 +258,7 @@ let
           builtins.elem package.name [
             "ojuny-hydra-queue-reaper"
             "ojuny-hydra-force-eval"
+            "ojuny-hydra-force-all"
             "ojuny-hydra-queue-health"
           ]
         ) configuration.environment.systemPackages;
@@ -283,6 +287,9 @@ let
         ${pkgs.gnugrep}/bin/grep -Fq -- "isCurrent = 0" ${root}/nixos/hydra-queue.nix
         ${pkgs.gnugrep}/bin/grep -Fq -- "buildStatus = 4" ${root}/nixos/hydra-queue.nix
         ${pkgs.gnugrep}/bin/grep -Fq -- "forceEval = true" ${root}/nixos/hydra-queue.nix
+        ${pkgs.gnugrep}/bin/grep -Fq -- "ojuny-hydra-force-all" ${root}/nixos/hydra-queue.nix
+        ${pkgs.gnugrep}/bin/grep -Fq -- "isCachedBuild = 0" ${root}/nixos/hydra-queue.nix
+        ${pkgs.gnugrep}/bin/grep -Fq -- "FailedPaths" ${root}/nixos/hydra-queue.nix
         ${pkgs.gnugrep}/bin/grep -Fq -- "* 3600" ${root}/nixos/hydra-queue.nix
         ${pkgs.gnugrep}/bin/grep -Fq -- "stale queued builds" ${root}/nixos/hydra-queue.nix
         touch $out
@@ -301,6 +308,12 @@ let
           test "${builder.services.hydra-builder.queueRunnerAddr}" = "http://10.0.2.2:50051"
           test "${builder.virtualisation.host.pkgs.stdenv.hostPlatform.system}" = "x86_64-linux"
           test "${if builder.virtualisation.writableStoreUseTmpfs then "1" else "0"}" = "0"
+          test "${builder.systemd.settings.Manager.RuntimeWatchdogSec}" = "1min"
+          test "${if builtins.elem "-watchdog" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
+          test "${if builtins.elem "i6300esb" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
+          test "${if builtins.elem "-watchdog-action" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
+          test "${if builtins.elem "reset" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
+          test "${if builtins.elem "i6300esb" builder.boot.kernelModules then "1" else "0"}" = "1"
           test -n "${builtins.unsafeDiscardStringContext builder.system.build.vm.drvPath}"
           test "${configuration.services.hydra.queueRunner.grpc.address}" = "127.0.0.1"
           test "${configuration.services.hydra-builder.queueRunnerAddr}" = "http://127.0.0.1:50051"
@@ -342,6 +355,14 @@ let
             *"/bin/run-ci-aarch64-builder-vm") ;;
             *) echo "the aarch64 builder systemd unit does not run the generated VM" >&2; exit 1 ;;
           esac
+          test -n "${builderHost.systemd.services.ojuny-aarch64-builder-health.serviceConfig.ExecStart}"
+          test "${builderHost.systemd.timers.ojuny-aarch64-builder-health.timerConfig.OnUnitActiveSec}" = "5min"
+          test "${
+            if builtins.elem "timers.target" builderHost.systemd.timers.ojuny-aarch64-builder-health.wantedBy then
+              "1"
+            else
+              "0"
+          }" = "1"
           touch $out
         ''
       else
