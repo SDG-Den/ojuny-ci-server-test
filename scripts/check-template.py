@@ -3,12 +3,54 @@
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flake_structure
+
+VALUE_WRAPPER_RE = re.compile(
+    r"^[^=\n]+=\s*(lib\.mk(?:Default|Force|Override|If)\b|config\.|osConfig\.|inputs\.)"
+)
+
+
+def annotated_assignment(lines, index):
+    cursor = index + 1
+    while cursor < len(lines):
+        stripped = lines[cursor].strip()
+        if not stripped or stripped.startswith(("#", "/*", "*")):
+            cursor += 1
+            continue
+        break
+    chunk = []
+    while cursor < len(lines):
+        chunk.append(lines[cursor])
+        cursor += 1
+        if ";" in chunk[-1]:
+            break
+    return "\n".join(chunk)
+
+
+def page_wrapper_errors(root):
+    errors = []
+    for directory in ("nixos", "modules"):
+        base = root / directory
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*.nix")):
+            lines = path.read_text(encoding="utf-8").splitlines()
+            for index, line in enumerate(lines):
+                if re.search(r"(#|/\*)\s*@option\b", line):
+                    assignment = annotated_assignment(lines, index)
+                    if VALUE_WRAPPER_RE.search(assignment):
+                        errors.append(
+                            "{}:{}: annotated option value starts with a wrapper or expression; keep a bare attr".format(
+                                path, index + 1
+                            )
+                        )
+    return errors
 
 REQUIRED_MODULES = (
     "host-imports",
@@ -75,6 +117,12 @@ def main():
     hosts = flake_structure.find_hosts(root)
     if not hosts:
         return fail("no flake.nixosConfigurations host")
+
+    wrapper_errors = page_wrapper_errors(root)
+    for error in wrapper_errors:
+        print(error, file=sys.stderr)
+    if wrapper_errors:
+        return fail("annotated page options must use bare attribute values")
 
     if not args.static:
         flake = json.dumps("path:" + str(root))

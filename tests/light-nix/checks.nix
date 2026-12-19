@@ -2248,7 +2248,8 @@ let
 
     # INVENTORY: integration.1.4
     "integration.1.4" =
-      lib.elem "https://cache.nixos.org" cfg.services.nix-cache-discovery.fallbackSubstituters;
+      lib.elem "https://cache.nixos.org" cfg.services.nix-cache-discovery.fallbackSubstituters
+      && lib.elem "https://nix-cache.duxlabs.dev" cfg.services.nix-cache-discovery.fallbackSubstituters;
 
     # INVENTORY: integration.1.5
     "integration.1.5" = cfg.services.nix-cache-discovery.verifyFallbackSignatures;
