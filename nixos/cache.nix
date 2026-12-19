@@ -73,7 +73,10 @@
       openFirewall = config.ci.cache.openFirewall;
       exclusive = true;
       priority = 30;
-      fallbackSubstituters = [ "https://cache.nixos.org" ];
+      fallbackSubstituters = [
+        "https://cache.nixos.org"
+        "https://nix-cache.duxlabs.dev"
+      ];
       verifyFallbackSignatures = true;
       discovery = {
         auto = config.ci.cache.discovery.auto;
