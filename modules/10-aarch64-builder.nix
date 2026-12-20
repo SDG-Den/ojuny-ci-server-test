@@ -40,7 +40,7 @@ in
         qemu.package = hostPkgs.qemu;
         qemu.forceAccel = false;
         qemu.options = [
-          "-watchdog"
+          "-device"
           "i6300esb"
           "-watchdog-action"
           "reset"
