@@ -309,7 +309,7 @@ let
           test "${builder.virtualisation.host.pkgs.stdenv.hostPlatform.system}" = "x86_64-linux"
           test "${if builder.virtualisation.writableStoreUseTmpfs then "1" else "0"}" = "0"
           test "${builder.systemd.settings.Manager.RuntimeWatchdogSec}" = "1min"
-          test "${if builtins.elem "-watchdog" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
+          test "${if builtins.elem "-device" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
           test "${if builtins.elem "i6300esb" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
           test "${if builtins.elem "-watchdog-action" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
           test "${if builtins.elem "reset" builder.virtualisation.qemu.options then "1" else "0"}" = "1"
