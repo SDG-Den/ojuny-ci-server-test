@@ -120,12 +120,9 @@ in
       maxSpareServers = 3;
       minSpareServers = 2;
 
-      evaluatorSettings = {
-        allow_import_from_derivation = true;
-        max_concurrent_evals = 1;
-      }
-      // lib.optionalAttrs (config.ci.hydra.evaluatorMemory > 0) {
-        evaluator_max_memory_size = config.ci.hydra.evaluatorMemory;
+      evaluatorSettings = import ../lib/hydra-evaluator-settings.nix {
+        inherit lib;
+        evaluatorMemory = config.ci.hydra.evaluatorMemory;
       };
 
       queueRunner = {
@@ -134,7 +131,7 @@ in
         settings = {
           maxOutputSize = config.ci.hydra.maxOutputSize;
           maxUnsupportedTimeInS = 600;
-          machineFreeFn = if config.ci.builder.maxJobs > 0 then "DynamicWithMaxJobLimit" else "Dynamic";
+          machineFreeFn = "DynamicWithMaxJobLimit";
         };
       };
     };

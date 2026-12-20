@@ -94,8 +94,9 @@ persistentImage, reproducibility, acceptance and installReport.
   A positive value in MiB sets `evaluator_max_memory_size` in the evaluator
   TOML and skips the derivation. The generated files are under `/run/ojuny-ci`;
   see `docs/sizing.md`.
-- The Builder page sets `ci.builder.maxJobs = 0` for dynamic PSI scheduling, or
-  a positive cap for `DynamicWithMaxJobLimit`.
+- The Builder page sets `ci.builder.maxJobs = 0` for dynamic PSI scheduling with
+  a non-binding local ceiling, or a positive local cap. The queue runner uses
+  `DynamicWithMaxJobLimit` so every builder's configured `maxJobs` is enforced.
 - `ci.builder.buildCores = 0` gives every build all local cores.
 - `ci.jobs.systems.x86_64.enable` (default `true`) creates the x86_64 jobsets for
   every enabled target. Turn it off to build only aarch64.

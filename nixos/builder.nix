@@ -116,7 +116,11 @@
 
       settings = {
         buildCores = config.ci.builder.buildCores;
-        maxJobs = lib.mkIf (config.ci.builder.maxJobs > 0) config.ci.builder.maxJobs;
+        maxJobs =
+          if config.ci.builder.maxJobs > 0 then
+            config.ci.builder.maxJobs
+          else
+            65535;
         speedFactor = config.ci.builder.speedFactor;
         cpuPsiThreshold = config.ci.builder.cpuPsiThreshold;
         memPsiThreshold = config.ci.builder.memPsiThreshold;

@@ -1472,7 +1472,7 @@ let
     "hydra.3.7" = guard (hydraMaxOutput.services.hydra.queueRunner.settings.maxOutputSize == 123);
 
     # INVENTORY: hydra.3.8
-    "hydra.3.8" = cfg.services.hydra.queueRunner.settings.machineFreeFn == "Dynamic";
+    "hydra.3.8" = cfg.services.hydra.queueRunner.settings.machineFreeFn == "DynamicWithMaxJobLimit";
 
     # INVENTORY: hydra.3.9
     "hydra.3.9" = guard (
@@ -1650,7 +1650,7 @@ let
     # INVENTORY: jobset.1.1
     "jobset.1.1" =
       lib.hasAttr "checks-ojuny-cli" jobsDefault
-      && jobsDefault."checks-ojuny-cli".flake == "git+https://github.com/ojuny-project/ojuny-cli";
+      && jobsDefault."checks-ojuny-cli".flake == "git+https://github.com/ojuny-project/ojuny-cli?dir=ci/checks";
 
     # INVENTORY: jobset.1.2
     "jobset.1.2" =
@@ -1743,7 +1743,7 @@ let
       !lib.hasAttr "checks-" jobsProbeSpacedGroups && !lib.hasAttr "isos-" jobsProbeSpacedGroups;
 
     # INVENTORY: jobset.3.3
-    "jobset.3.3" = jobsProbe."checks-probe".flake == "https://example.com/x.git";
+    "jobset.3.3" = jobsProbe."checks-probe".flake == "https://example.com/x.git?dir=ci/checks";
 
     # INVENTORY: jobset.3.4
     "jobset.3.4" = jobsGithubRef."checks-probe".flake == "github:ojuny-project/x/main";
@@ -1778,7 +1778,7 @@ let
 
     # INVENTORY: jobset.4.3
     "jobset.4.3" =
-      jobsDefault."checks-ojuny-cli".flake == "git+https://github.com/ojuny-project/ojuny-cli";
+      jobsDefault."checks-ojuny-cli".flake == "git+https://github.com/ojuny-project/ojuny-cli?dir=ci/checks";
 
     # INVENTORY: jobset.4.4
     "jobset.4.4" = jobsDefault."checks-ojuny-cli".description == "Ojuny CI for ojuny-cli";
@@ -2032,7 +2032,9 @@ let
 
     # INVENTORY: builders.3.5
     "builders.3.5" =
-      cfg.ci.builder.maxJobs == 0 && cfg.services.hydra.queueRunner.settings.machineFreeFn == "Dynamic";
+      cfg.ci.builder.maxJobs == 0
+      && cfg.services.hydra-builder.settings.maxJobs == 65535
+      && cfg.services.hydra.queueRunner.settings.machineFreeFn == "DynamicWithMaxJobLimit";
 
     # INVENTORY: builders.3.6
     "builders.3.6" =

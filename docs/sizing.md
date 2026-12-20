@@ -139,8 +139,9 @@ seven days. The disk image is `/var/lib/ci-aarch64-builder/nixos.qcow2`.
 
 The guest services the QEMU `i6300esb` watchdog with `RuntimeWatchdogSec = 1min`
 and reboots on a panic. The host `ojuny-aarch64-builder-health.timer` restarts
-the VM unit when Hydra has no `aarch64-linux` machine registered for ten minutes,
-after a five minute startup grace period.
+the VM unit when Hydra reports the builder missing, its last ping older than two
+minutes, or more running jobs than its max, after a five minute startup grace
+period and ten minutes in the failing state.
 
 Do not enable aarch64 target jobs until the builder is online. Each job name
 includes the system, so x86_64 and aarch64 are separate jobs.
@@ -156,9 +157,12 @@ The builder also has percentage store and build-dir thresholds.
 
 The builder is not sized for one machine. `ci.builder.buildCores = 0` gives each
 build every local core, `nix.settings.max-jobs = "auto"` and `cores = 0` use the
-local core count, and `machineFreeFn = Dynamic` admits jobs from CPU and memory
-PSI. `ci.hydra.maxOutputSize = 0` disables the per-output cap. The Builder page
-in the web GUI edits the cap, speed, thresholds, systems and features. The same
+local core count, and `machineFreeFn = DynamicWithMaxJobLimit` admits jobs from
+CPU and memory PSI while enforcing each builder's `maxJobs`. `ci.builder.maxJobs
+= 0` keeps the local builder effectively uncapped; the aarch64 guest keeps its
+`maxJobs = 2` cap. `ci.hydra.maxOutputSize = 0` disables the per-output cap. The
+Builder page in the web GUI edits the cap, speed, thresholds, systems and
+features. The same
 closure works on a small host and on a large one without a rebuild.
 
 PSI must be available (`/proc/pressure`). Without it, the builder falls back to
