@@ -26,8 +26,10 @@ let
   builderBinfmt = {
     # Registers QEMU user emulation and adds aarch64-linux to extra-platforms.
     # This is always on so the first generation can be built on an x86_64 host
-    # that has no aarch64 emulation yet.
+    # that has no aarch64 emulation yet. The local builder stays x86_64 only so
+    # aarch64 jobs go to the guest builder instead of running under emulation.
     boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+    ci.builder.systems = inputs.nixpkgs.lib.mkForce [ "x86_64-linux" ];
   };
 
   builderVmUnit =
@@ -38,6 +40,7 @@ let
         runtimeInputs = [
           pkgs.coreutils
           pkgs.curl
+          pkgs.jq
           pkgs.systemd
         ];
         text = ''
@@ -57,14 +60,18 @@ let
             fi
           fi
 
-          if ! page="$(curl -fsS --max-time 10 "http://127.0.0.1:${toString config.ci.hydra.port}/machines")"; then
+          if ! machines="$(curl -fsS --max-time 10 -H 'Accept: application/json' "http://127.0.0.1:${toString config.ci.hydra.port}/machines")"; then
             exit 0
           fi
 
           state_dir="''${RUNTIME_DIRECTORY:-/run/ojuny-aarch64-builder-health}"
           fail_file="$state_dir/failing-since"
 
-          if [[ "$page" == *"aarch64-linux"* ]]; then
+          if jq -e '
+            ."ci-aarch64-builder" != null
+            and (."ci-aarch64-builder".stats.sinceLastPing <= 120)
+            and (."ci-aarch64-builder".stats.currentJobs <= ."ci-aarch64-builder".maxJobs)
+          ' >/dev/null <<<"$machines"; then
             rm -f "$fail_file"
             exit 0
           fi
@@ -72,19 +79,19 @@ let
           now="$(date +%s)"
           if [[ ! -f "$fail_file" ]]; then
             printf '%s\n' "$now" > "$fail_file"
-            echo "aarch64 builder is not registered with Hydra; waiting before restart"
+            echo "aarch64 builder is not healthy in Hydra; waiting before restart"
             exit 0
           fi
 
           since="$(<"$fail_file")"
           if (( now - since < 600 )); then
-            echo "aarch64 builder is still not registered with Hydra"
+            echo "aarch64 builder is still not healthy in Hydra"
             exit 0
           fi
 
           systemctl restart ci-aarch64-builder.service
           rm -f "$fail_file"
-          echo "restarted ci-aarch64-builder.service because Hydra had no aarch64-linux machine"
+          echo "restarted ci-aarch64-builder.service because its Hydra machine was stale or over capacity"
         '';
       };
     in

@@ -143,10 +143,12 @@ $ nix store cat result
 ## Builders
 
 The server runs one local `hydra-builder`. It uses `buildCores = 0`, so each
-build gets every local core, and the queue runner uses `Dynamic` admission, so
-CPU and memory PSI decide how many jobs run. `ci.builder.maxJobs = 0` means no
-cap. A positive value switches to `DynamicWithMaxJobLimit`. The Builder page
-edits the cores, cap, speed, PSI thresholds, disk floors, systems and features.
+build gets every local core, and the queue runner uses
+`DynamicWithMaxJobLimit` admission: CPU and memory PSI decide when a machine has
+capacity and each builder's `maxJobs` caps its assigned jobs. `ci.builder.maxJobs
+= 0` leaves the local builder effectively uncapped with a high internal ceiling;
+a positive value sets its cap. The Builder page edits the cores, cap, speed, PSI
+thresholds, disk floors, systems and features.
 
 Remote Hydra builders are not configured on the server. A builder host runs
 `services.hydra-builder` with `queueRunnerAddr` pointing at the queue runner

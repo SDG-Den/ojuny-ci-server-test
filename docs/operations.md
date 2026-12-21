@@ -208,9 +208,10 @@ x86_64 builder keep the rest of the host.
 The guest loads the QEMU `i6300esb` watchdog and services it with systemd
 `RuntimeWatchdogSec = 1min`, so a hung guest kernel or systemd reboots the VM.
 The host also runs `ojuny-aarch64-builder-health.timer`; it checks the Hydra
-`/machines` page after a five minute startup grace period and restarts
-`ci-aarch64-builder.service` if no `aarch64-linux` machine has been registered
-for ten minutes.
+`/machines` JSON after a five minute startup grace period and restarts
+`ci-aarch64-builder.service` if the builder is missing, its ping is older than
+two minutes, or it reports more running jobs than its configured max for ten
+minutes.
 
 The x86_64 host builds the aarch64 VM closure once through QEMU user emulation.
 `boot.binfmt.emulatedSystems = [ "aarch64-linux" ]` is always configured, and it
