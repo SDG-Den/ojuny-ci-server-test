@@ -112,9 +112,10 @@ that one closure on an aarch64 remote builder.
 
 ### Network path
 
-The guest uses QEMU user mode networking (SLiRP). The guest address is
-`10.0.2.15`; the host alias is `10.0.2.2`. SLiRP maps `10.0.2.2` to the host
-loopback interface. The queue runner gRPC listener is bound to
+The guest uses QEMU user mode networking (SLiRP) with static networking. DHCP
+is disabled; the guest address is `10.0.2.15/24`, the host alias and gateway
+is `10.0.2.2`, and the nameserver is `10.0.2.3`. SLiRP maps `10.0.2.2` to
+the host loopback interface. The queue runner gRPC listener is bound to
 `127.0.0.1:50051`, the guest connects to `http://10.0.2.2:50051`, and the local
 x86_64 builder connects to `http://127.0.0.1:50051`. No gRPC port is opened on
 the LAN and the firewall rules are unchanged.

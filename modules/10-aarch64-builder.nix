@@ -10,7 +10,24 @@ in
       imports = [ (modulesPath + "/virtualisation/qemu-vm.nix") ];
 
       system.stateVersion = "26.11";
-      networking.hostName = "ci-aarch64-builder";
+      networking = {
+        hostName = "ci-aarch64-builder";
+        useDHCP = false;
+        interfaces.eth0 = {
+          useDHCP = false;
+          ipv4.addresses = [
+            {
+              address = "10.0.2.15";
+              prefixLength = 24;
+            }
+          ];
+        };
+        defaultGateway = {
+          address = "10.0.2.2";
+          interface = "eth0";
+        };
+        nameservers = [ "10.0.2.3" ];
+      };
 
       services.hydra-builder = {
         enable = true;

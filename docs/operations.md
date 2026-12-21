@@ -189,7 +189,8 @@ The unit runs `config.system.build.vm` from
 
 Network path:
 
-- the guest uses QEMU user mode networking; the guest address is `10.0.2.15`
+- the guest uses QEMU user mode networking with static networking; DHCP is disabled
+- `eth0` is `10.0.2.15/24`, the gateway is `10.0.2.2`, and the nameserver is `10.0.2.3`
 - SLiRP maps the host alias `10.0.2.2` to the host loopback interface
 - the queue runner gRPC listener is `127.0.0.1:50051`
 - the guest connects to `http://10.0.2.2:50051`
