@@ -29,6 +29,15 @@ in
         nameservers = [ "10.0.2.3" ];
       };
 
+      # The guest's udev device units are missing, so do not wait for the
+      # eth0 device unit before applying the static address.
+      systemd.services."network-addresses-eth0" = {
+        bindsTo = lib.mkForce [ ];
+        after = lib.mkForce [ "network-pre.target" ];
+        before = lib.mkForce [ "network-online.target" ];
+        wantedBy = lib.mkForce [ "network-online.target" ];
+      };
+
       services.hydra-builder = {
         enable = true;
         queueRunnerAddr = "http://10.0.2.2:50051";

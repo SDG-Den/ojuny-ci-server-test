@@ -1746,21 +1746,22 @@ let
     "jobset.3.3" = jobsProbe."checks-probe".flake == "https://example.com/x.git?dir=ci/checks";
 
     # INVENTORY: jobset.3.4
-    "jobset.3.4" = jobsGithubRef."checks-probe".flake == "github:ojuny-project/x/main";
+    "jobset.3.4" =
+      jobsGithubRef."checks-probe".flake == "github:ojuny-project/x/main?dir=ci/checks";
 
     # INVENTORY: jobset.3.5
     "jobset.3.5" =
-      lib.hasSuffix "/main" jobsGitlabRef."checks-probe".flake
-      && lib.hasSuffix "/main" jobsSourcehutRef."checks-probe".flake;
+      lib.hasSuffix "/main?dir=ci/checks" jobsGitlabRef."checks-probe".flake
+      && lib.hasSuffix "/main?dir=ci/checks" jobsSourcehutRef."checks-probe".flake;
 
     # INVENTORY: jobset.3.6
-    "jobset.3.6" = lib.hasSuffix "?ref=main" jobsRef."checks-probe".flake;
+    "jobset.3.6" = lib.hasSuffix "?ref=main&dir=ci/checks" jobsRef."checks-probe".flake;
 
     # INVENTORY: jobset.3.7
-    "jobset.3.7" = lib.hasSuffix "?dir=sub" jobsDir."checks-probe".flake;
+    "jobset.3.7" = lib.hasSuffix "?dir=sub/ci/checks" jobsDir."checks-probe".flake;
 
     # INVENTORY: jobset.3.8
-    "jobset.3.8" = lib.hasSuffix "&dir=sub" jobsRefDir."checks-probe".flake;
+    "jobset.3.8" = lib.hasSuffix "&dir=sub/ci/checks" jobsRefDir."checks-probe".flake;
 
     # INVENTORY: jobset.3.9
     "jobset.3.9" = fails (jobsetsFor {
