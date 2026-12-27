@@ -23,6 +23,13 @@ unique-local ranges. It never opens the port to internet addresses. The network
 module does not open the cache port, so this is the only switch for cache
 reachability.
 
+## Availability
+
+`ci.cache.alwaysEnabled` defaults to true so the cache stays `ready` even while
+the server is under CPU or IO pressure. Set it off to let CPU and IO pressure
+switch availability to `busy`. Explicit `ncd pause` and `receive-only` still
+apply.
+
 ## Trust
 
 - The cache is LAN-only by default.

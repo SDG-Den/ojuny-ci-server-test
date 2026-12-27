@@ -27,6 +27,12 @@
       description = "Open the cache port to the discovered or configured private ranges.";
     };
 
+    alwaysEnabled = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Keep the cache availability ready regardless of CPU and IO pressure.";
+    };
+
     discovery = {
       auto = lib.mkOption {
         type = lib.types.bool;
@@ -58,6 +64,9 @@
     /* @option widget = "switch"; label = "Open firewall"; group = "Cache"; */
     ci.cache.openFirewall = true;
 
+    /* @option widget = "switch"; label = "Always enabled"; group = "Cache"; description = "Keep availability ready regardless of CPU and IO pressure. Explicit pause and receive-only still apply."; */
+    ci.cache.alwaysEnabled = true;
+
     /* @option widget = "switch"; label = "Automatic discovery"; group = "Discovery"; */
     ci.cache.discovery.auto = true;
 
@@ -71,6 +80,7 @@
       enable = config.ci.cache.enable;
       port = config.ci.cache.port;
       openFirewall = config.ci.cache.openFirewall;
+      always-enabled = config.ci.cache.alwaysEnabled;
       exclusive = true;
       priority = 30;
       fallbackSubstituters = [
