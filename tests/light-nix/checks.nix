@@ -314,6 +314,7 @@ let
     }
   ];
   cacheOff = mkSystem [ { ci.cache.enable = force false; } ];
+  cacheBusyAware = mkSystem [ { ci.cache.alwaysEnabled = force false; } ];
   ncCli = mkSystem [
     {
       ci.nixConnect.cli = force false;
@@ -1420,6 +1421,9 @@ let
     # INVENTORY: cache.1.8
     "cache.1.8" = fails cachePort0.ci.cache.port && fails cachePort65536.ci.cache.port;
 
+    # INVENTORY: cache.1.9
+    "cache.1.9" = cfg.ci.cache.alwaysEnabled;
+
     # INVENTORY: hydra.1.1
     "hydra.1.1" = cfg.ci.hydra.enable;
 
@@ -2266,6 +2270,12 @@ let
 
     # INVENTORY: integration.1.7
     "integration.1.7" = guard (cacheOff.services.nix-cache-discovery.enable == false);
+
+    # INVENTORY: integration.1.8
+    "integration.1.8" = guard (
+      cfg.services.nix-cache-discovery.always-enabled
+      && cacheBusyAware.services.nix-cache-discovery.always-enabled == false
+    );
 
     # INVENTORY: integration.2.1
     "integration.2.1" =
