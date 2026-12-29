@@ -674,11 +674,11 @@
         "terminald-source": "terminald-source"
       },
       "locked": {
-        "lastModified": 1798549751,
-        "narHash": "sha256-UnIkVd2WMgcrKlocnGKtS8utxbWgcdkE895TwN+DPQs=",
+        "lastModified": 1798557987,
+        "narHash": "sha256-rPeYo5tkDY8ux2VHmoD7w2b2jUuq6mycpzEgs1a3znI=",
         "owner": "ojuny-project",
         "repo": "nix-web-gui",
-        "rev": "47d2894adc917d9a9ee8788f21717e02c3cd89f2",
+        "rev": "94567850eda3e4100ac372a2402a9b583145476e",
         "type": "github"
       },
       "original": {
