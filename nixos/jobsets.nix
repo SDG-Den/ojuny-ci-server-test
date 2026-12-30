@@ -124,7 +124,7 @@ in
     ci.jobs.systems.x86_64.enable = true;
 
     # @option widget = "switch"; label = "aarch64 jobs"; group = "Systems"; description = "Create the aarch64 jobsets and run the aarch64 builder VM. Leave off for the first generation on a host that has not run binfmt yet.";
-    ci.jobs.systems.aarch64.enable = true;
+    ci.jobs.systems.aarch64.enable = false;
 
     # @option widget = "switch"; label = "Build"; group = "Targets"; description = "The aggregate of every package and system toplevel.";
     ci.jobs.build.enable = true;
