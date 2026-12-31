@@ -4,6 +4,8 @@
 from __future__ import annotations
 
 import argparse
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -12,6 +14,70 @@ from pathlib import Path
 def indented(text: str, spaces: int) -> str:
     prefix = " " * spaces
     return "\n".join(prefix + line if line else line for line in text.splitlines())
+
+
+def command_output(command):
+    result = subprocess.run(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    )
+    if result.returncode != 0:
+        return ""
+    return result.stdout.strip()
+
+
+def device_uuid(device):
+    if not device or device.startswith("none"):
+        return ""
+    source = device.split("[", 1)[0]
+    return command_output(["blkid", "-c", "/dev/null", "-s", "UUID", "-o", "value", source])
+
+
+def normalize_hardware(hardware, target_root):
+    if not target_root or os.path.abspath(target_root) == "/":
+        return hardware
+    for mount in re.findall(r'fileSystems\."([^"]+)"\s*=\s*\{', hardware):
+        mount_path = target_root if mount == "/" else os.path.join(target_root, mount.lstrip("/"))
+        source = command_output(["findmnt", "-n", "-o", "SOURCE", "--target", mount_path])
+        uuid = device_uuid(source)
+        if not uuid:
+            continue
+        pattern = r'(fileSystems\."' + re.escape(mount) + r'"\s*=\s*\{[^}]*?device\s*=\s*")[^"]+(")'
+        hardware = re.sub(
+            pattern,
+            lambda match: match.group(1) + "/dev/disk/by-uuid/" + uuid + match.group(2),
+            hardware,
+            count=1,
+            flags=re.DOTALL,
+        )
+
+    swaps = []
+    try:
+        with open("/proc/swaps", encoding="utf-8") as handle:
+            next(handle, None)
+            for line in handle:
+                device = line.split()[0]
+                if not device.startswith("/dev/") or device.startswith("/dev/zram"):
+                    continue
+                uuid = device_uuid(device)
+                if uuid and uuid not in swaps:
+                    swaps.append(uuid)
+    except OSError:
+        pass
+    if swaps:
+        swap_block = "  swapDevices = [\n" + "\n".join(
+            '    {{ device = "/dev/disk/by-uuid/{}"; }}'.format(uuid) for uuid in swaps
+        ) + "\n  ];"
+        hardware = re.sub(
+            r"  swapDevices\s*=\s*\[.*?\];",
+            swap_block,
+            hardware,
+            count=1,
+            flags=re.DOTALL,
+        )
+    return hardware
 
 
 def main() -> int:
@@ -28,11 +94,12 @@ def main() -> int:
         print(f"regenerate-hardware: missing modules directory in {root}", file=sys.stderr)
         return 1
 
+    target = os.path.abspath(args.target_root)
+    command = ["nixos-generate-config"]
+    if target != "/":
+        command += ["--root", target]
+    command.append("--show-hardware-config")
     try:
-        command = ["nixos-generate-config"]
-        if args.target_root != "/":
-            command += ["--root", args.target_root]
-        command.append("--show-hardware-config")
         hardware = subprocess.run(
             command,
             check=True,
@@ -42,6 +109,7 @@ def main() -> int:
     except subprocess.CalledProcessError as error:
         print(f"regenerate-hardware: nixos-generate-config failed: {error}", file=sys.stderr)
         return 1
+    hardware = normalize_hardware(hardware, target)
 
     boot_lines: list[str] = []
     if args.firmware == "efi":

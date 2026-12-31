@@ -40,6 +40,22 @@ let
     "ojuny-console-desktop"
     "ojuny-minimal-template"
     "ojuny-minimal-installer"
+    "obunny-template"
+    "ojuny-console-template"
+    "ojuny-home-server-template"
+    "ojuny-modular-server"
+    "ojuny-server-modules"
+    "ojuny-cluster"
+    "ojuny-liveimg"
+    "ojuny-media-creator"
+    "ojuny-psuedoterm-desktop"
+    "obunny-desktop"
+    "ojuny-pro-desktop"
+    "desktop-scratchpad"
+    "nix-cve"
+    "nixpkgs-fexwrapped"
+    "wvkbd"
+    "raven"
   ];
 
   targets = {
@@ -60,6 +76,10 @@ let
       "nix-web-gui"
       "ojuny-manual"
       "ojuny-welcome"
+      "obunny-template"
+      "ojuny-console-template"
+      "ojuny-cluster"
+      "nix-cve"
     ];
     isos = [
       "ojuny-installer"

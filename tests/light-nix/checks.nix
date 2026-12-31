@@ -1707,6 +1707,22 @@ let
       "checks-ojuny-console-desktop"
       "checks-ojuny-minimal-template"
       "checks-ojuny-minimal-installer"
+      "checks-obunny-template"
+      "checks-ojuny-console-template"
+      "checks-ojuny-home-server-template"
+      "checks-ojuny-modular-server"
+      "checks-ojuny-server-modules"
+      "checks-ojuny-cluster"
+      "checks-ojuny-liveimg"
+      "checks-ojuny-media-creator"
+      "checks-ojuny-psuedoterm-desktop"
+      "checks-obunny-desktop"
+      "checks-ojuny-pro-desktop"
+      "checks-desktop-scratchpad"
+      "checks-nix-cve"
+      "checks-nixpkgs-fexwrapped"
+      "checks-wvkbd"
+      "checks-raven"
     ];
 
     # INVENTORY: jobset.2.2
@@ -1716,6 +1732,10 @@ let
       "vmTests-nix-connect"
       "vmTests-nom-cache-discovery"
       "vmTests-ojuny-installer"
+      "vmTests-obunny-template"
+      "vmTests-ojuny-console-template"
+      "vmTests-ojuny-cluster"
+      "vmTests-nix-cve"
     ];
 
     # INVENTORY: jobset.2.3
