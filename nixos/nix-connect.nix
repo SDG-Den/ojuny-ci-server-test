@@ -235,7 +235,7 @@
     /* @option widget = "text"; label = "Registration host"; group = "Registration"; */
     ci.nixConnect.registration.host = "ciserver";
 
-    /* @option widget = "switch"; label = "Remote sessions"; group = "Remote sessions"; description = "Enable remote in and screen casting with Sunshine and Moonlight. Sunshine starts only during a session."; */
+    /* @option widget = "switch"; label = "Remote sessions"; group = "Remote sessions"; description = "Allow other systems to remote into or cast to this device. Outbound remote-in and cast are always available."; */
     ci.nixConnect.remote.enable = false;
 
     /* @option widget = "switch"; label = "Remote clipboard"; group = "Remote sessions"; visibleWhen.path = "ci.nixConnect.remote.enable"; visibleWhen.equals = true; description = "Sync UTF-8 text between this device and the other end of a remote-in session."; */
