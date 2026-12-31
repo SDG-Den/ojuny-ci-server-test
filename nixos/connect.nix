@@ -1,9 +1,5 @@
-/* @menu
-   displayname = "Nix-connect";
-   icon = "network-wired-symbolic";
-   order = 55;
-   description = "LAN device management and trust";
-*/
+# Legacy compatibility module for the old ci.connect options.
+# It is not a settings page; the settings page is nixos/nix-connect.nix.
 
 { config, lib, ... }:
 
@@ -55,25 +51,12 @@
   };
 
   config = {
-    /* @option widget = "switch"; label = "Enable nix-connect"; group = "Nix-connect"; */
     ci.connect.enable = true;
-
-    /* @option widget = "spin"; label = "Information port"; group = "Nix-connect"; min = 1; max = 65535; visibleWhen.path = "ci.connect.enable"; visibleWhen.equals = true; */
     ci.connect.infoPort = 5060;
-
-    /* @option widget = "spin"; label = "Control port"; group = "Nix-connect"; min = 1; max = 65535; visibleWhen.path = "ci.connect.enable"; visibleWhen.equals = true; */
     ci.connect.controlPort = 5061;
-
-    /* @option widget = "switch"; label = "Open firewall"; group = "Nix-connect"; visibleWhen.path = "ci.connect.enable"; visibleWhen.equals = true; */
     ci.connect.openFirewall = true;
-
-    /* @option widget = "switch"; label = "Automatic discovery"; group = "Discovery"; visibleWhen.path = "ci.connect.enable"; visibleWhen.equals = true; */
     ci.connect.discovery.auto = true;
-
-    /* @option widget = "list"; label = "Discovery ranges"; itemLabel = "CIDR"; addLabel = "Add range"; group = "Discovery"; visibleWhen.path = "ci.connect.discovery.auto"; visibleWhen.equals = false; */
     ci.connect.discovery.ranges = [ ];
-
-    /* @option widget = "spin"; label = "Discovery interval"; group = "Discovery"; min = 1; max = 3600; unit = "s"; visibleWhen.path = "ci.connect.enable"; visibleWhen.equals = true; */
     ci.connect.discovery.interval = 60;
 
     services.nix-connect = {
