@@ -134,6 +134,44 @@
         description = "nixosConfigurations host attribute used for the registration.";
       };
     };
+
+    remote = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Enable remote in and screen casting with Sunshine and Moonlight.";
+      };
+
+      clipboard = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Sync UTF-8 text between this device and the other end of a remote-in session.";
+      };
+
+      autoAcceptCast = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "Start incoming Moonlight casts without a local approval prompt.";
+      };
+
+      idleTimeout = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 120;
+        description = "Seconds without a connected client before a Sunshine session stops.";
+      };
+
+      capture = lib.mkOption {
+        type = lib.types.enum [ "kms" "auto" "wlr" "portal" ];
+        default = "kms";
+        description = "Sunshine capture backend.";
+      };
+
+      output = lib.mkOption {
+        type = lib.types.str;
+        default = "";
+        description = "Sunshine output name. Empty uses Sunshine's automatic selection.";
+      };
+    };
   };
 
   config = {
@@ -197,6 +235,24 @@
     /* @option widget = "text"; label = "Registration host"; group = "Registration"; */
     ci.nixConnect.registration.host = "ci";
 
+    /* @option widget = "switch"; label = "Remote sessions"; group = "Remote sessions"; description = "Enable remote in and screen casting with Sunshine and Moonlight. Sunshine starts only during a session."; */
+    ci.nixConnect.remote.enable = false;
+
+    /* @option widget = "switch"; label = "Remote clipboard"; group = "Remote sessions"; visibleWhen.path = "ci.nixConnect.remote.enable"; visibleWhen.equals = true; description = "Sync UTF-8 text between this device and the other end of a remote-in session."; */
+    ci.nixConnect.remote.clipboard = true;
+
+    /* @option widget = "switch"; label = "Auto-accept casts"; group = "Remote sessions"; visibleWhen.path = "ci.nixConnect.remote.enable"; visibleWhen.equals = true; description = "Start incoming Moonlight casts without a local approval prompt."; */
+    ci.nixConnect.remote.autoAcceptCast = false;
+
+    /* @option widget = "spin"; label = "Remote idle timeout"; group = "Remote sessions"; min = 10; max = 3600; unit = "s"; visibleWhen.path = "ci.nixConnect.remote.enable"; visibleWhen.equals = true; description = "Seconds without a connected client before a Sunshine session stops."; */
+    ci.nixConnect.remote.idleTimeout = 120;
+
+    /* @option widget = "dropdown"; label = "Remote capture"; group = "Remote sessions"; choices = [ "kms" "auto" "wlr" "portal" ]; visibleWhen.path = "ci.nixConnect.remote.enable"; visibleWhen.equals = true; description = "Sunshine capture backend. KMS captures any active display or TTY."; */
+    ci.nixConnect.remote.capture = "kms";
+
+    /* @option widget = "text"; label = "Remote display output"; group = "Remote sessions"; visibleWhen.path = "ci.nixConnect.remote.enable"; visibleWhen.equals = true; description = "Sunshine output name. Empty uses Sunshine's automatic selection."; */
+    ci.nixConnect.remote.output = "";
+
     services.nix-connect = {
       enable = config.ci.nixConnect.enable;
       cli.enable = config.ci.nixConnect.cli;
@@ -227,6 +283,14 @@
         repository = config.ci.nixConnect.registration.repository;
         branch = config.ci.nixConnect.registration.branch;
         host = config.ci.nixConnect.registration.host;
+      };
+      remote = {
+        enable = config.ci.nixConnect.remote.enable;
+        clipboard = config.ci.nixConnect.remote.clipboard;
+        autoAcceptCast = config.ci.nixConnect.remote.autoAcceptCast;
+        idleTimeout = config.ci.nixConnect.remote.idleTimeout;
+        capture = config.ci.nixConnect.remote.capture;
+        output = config.ci.nixConnect.remote.output;
       };
     };
   };
