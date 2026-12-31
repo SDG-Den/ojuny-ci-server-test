@@ -169,7 +169,7 @@
       output = lib.mkOption {
         type = lib.types.str;
         default = "";
-        description = "Sunshine output name. Empty uses Sunshine's automatic selection.";
+        description = "Optional Sunshine output name. Empty selects the only connected output automatically and opens wlr-chooser when multiple outputs are connected.";
       };
     };
   };
@@ -250,7 +250,7 @@
     /* @option widget = "dropdown"; label = "Remote capture"; group = "Remote sessions"; choices = [ "kms" "auto" "wlr" "portal" ]; visibleWhen.path = "ci.nixConnect.remote.enable"; visibleWhen.equals = true; description = "Sunshine capture backend. KMS captures any active display or TTY."; */
     ci.nixConnect.remote.capture = "kms";
 
-    /* @option widget = "text"; label = "Remote display output"; group = "Remote sessions"; visibleWhen.path = "ci.nixConnect.remote.enable"; visibleWhen.equals = true; description = "Sunshine output name. Empty uses Sunshine's automatic selection."; */
+    /* @option widget = "text"; label = "Remote display output"; group = "Remote sessions"; visibleWhen.path = "ci.nixConnect.remote.enable"; visibleWhen.equals = true; description = "Optional Sunshine output name. Empty selects the only connected output automatically and opens wlr-chooser when multiple outputs are connected."; */
     ci.nixConnect.remote.output = "";
 
     services.nix-connect = {
