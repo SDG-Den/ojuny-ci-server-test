@@ -24,8 +24,11 @@
       inputs.nix-cache-discovery.nixosModules.default
       inputs.nix-connect.nixosModules.default
       inputs.nix-web-gui.nixosModules.default
+      inputs.vgit.nixosModules.default
       inputs.stylix.nixosModules.stylix
     ];
+
+    services.vgit.enable = true;
 
     stylix.base16Scheme = "${inputs.stylix.inputs.tinted-schemes}/base16/${config.ci.webGui.theme}.yaml";
   };
