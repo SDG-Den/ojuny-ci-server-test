@@ -818,11 +818,11 @@
         "nom-cache-discovery": "nom-cache-discovery"
       },
       "locked": {
-        "lastModified": 1798890510,
-        "narHash": "sha256-KrzPCZTL5LK/KTOq0c0hxTey1dpLt3C1HIjxgyS1QPY=",
+        "lastModified": 1798891516,
+        "narHash": "sha256-vFql6mIvb0HoHgvlG6Qw48GDcCumITFmPH9Sueov2kg=",
         "owner": "ojuny-project",
         "repo": "ojuny-cli",
-        "rev": "40eecd4b42be8a12105bc8c7ee7b5f1a7cd74afc",
+        "rev": "3f7f606424cbd347f4db91c0a724f0e41cc5cdbb",
         "type": "github"
       },
       "original": {
