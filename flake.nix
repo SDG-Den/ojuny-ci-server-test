@@ -26,6 +26,11 @@
       url = "github:ojuny-project/ojuny-cli";
     };
 
+    vgit = {
+      url = "github:ojuny-project/vgit";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     stylix = {
       url = "github:danth/stylix";
       inputs.nixpkgs.follows = "nixpkgs";

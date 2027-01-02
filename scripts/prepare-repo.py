@@ -170,6 +170,11 @@ def main() -> int:
     parser.add_argument("--hostname", required=True)
     parser.add_argument("--state-version", default="26.11")
     parser.add_argument("--clone-relative", default="repos/nix-flake")
+    parser.add_argument(
+        "--upstream-url",
+        default=None,
+        help="Template upstream URL written to ojuny.flakeUpstream when creating a configuration module.",
+    )
     parser.add_argument("--timezone", default=None)
     parser.add_argument("--locale", default=None)
     parser.add_argument("--keymap", default=None)
@@ -214,6 +219,8 @@ def main() -> int:
         set_string(root, "nixos/nix-connect.nix", "ci.nixConnect.registration.host", args.hostname)
         set_string(root, "modules/00-system.nix", "system.stateVersion", args.state_version)
         set_string(root, "modules/00-system.nix", "ojuny.repoPath", args.clone_relative)
+        if args.upstream_url:
+            set_string(root, "modules/00-system.nix", "ojuny.flakeUpstream", args.upstream_url)
     except (RuntimeError, subprocess.CalledProcessError) as error:
         return fail(str(error))
 

@@ -103,6 +103,12 @@ def main():
     args = parser.parse_args()
     root = Path(args.root).resolve()
 
+    nix_texts = [path.read_text(encoding="utf-8") for path in root.rglob("*.nix")]
+    if not any('ojuny.flakeUpstream = "https://' in text for text in nix_texts):
+        return fail("no template ojuny.flakeUpstream URL assigned")
+    if not any("ojuny/flake-upstream" in text for text in nix_texts):
+        return fail("no /etc/ojuny/flake-upstream projection")
+
     for name in REQUIRED_FILES:
         if not (root / name).is_file():
             return fail("missing " + name)

@@ -22,6 +22,11 @@ The installer writes `networking.hostName`, `system.stateVersion` and
 the clone directory. Keep `ci.hostName` equal to the installed hostname when
 Hydra URLs must match it.
 
+`ojuny.flakeUpstream` names this template's upstream repository and is
+projected to `/etc/ojuny/flake-upstream` when non-empty. `prepare-repo
+--upstream-url <url>` sets it; without the flag the existing assignment is
+preserved. See `docs/12-flake-module-contract.md`.
+
 Setup and the installer both write `modules/00-user.nix` before evaluation.
 `ci.adminUser` is derived from `ojuny.primaryUser` in that page, with the
 generated account as the installer fallback. The account page owns the username,
